@@ -756,12 +756,40 @@ void main() {
       expect(find.descendant(of: navBar, matching: find.text(label)), findsOneWidget);
     }
 
-    // Modern icons for all 5 tabs plus upcoming activity badge.
-    expect(find.byIcon(Icons.home_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.inventory_2_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.groups_2_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.event_available_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.account_circle_outlined), findsOneWidget);
+    // Modern icons for all 5 tabs plus upcoming activity badge inside NavigationBar.
+    expect(
+      find.descendant(of: navBar, matching: find.byIcon(Icons.home_rounded)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: navBar,
+        matching: find.byIcon(Icons.inventory_2_outlined),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: navBar, matching: find.byIcon(Icons.groups_2_outlined)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: navBar,
+        matching: find.byIcon(Icons.event_available_outlined),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: navBar,
+        matching: find.byIcon(Icons.account_circle_outlined),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: navBar, matching: find.text('1')),
+      findsOneWidget,
+    );
 
     // Switch to Community tab (includes preserved Community Map route).
     await tester.tap(find.descendant(of: navBar, matching: find.text('Community')));
@@ -769,6 +797,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Community Services'), findsOneWidget);
     expect(find.text('Community Map'), findsOneWidget);
+    expect(
+      find.descendant(of: navBar, matching: find.byIcon(Icons.groups_2_rounded)),
+      findsOneWidget,
+    );
 
     // Switch to Activities tab with smooth transition & verify header + data.
     await tester.tap(find.descendant(of: navBar, matching: find.text('Activities')));
@@ -776,6 +808,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Community Activity Tracker'), findsOneWidget);
     expect(find.text('Solar Pump Check'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: navBar,
+        matching: find.byIcon(Icons.event_available_rounded),
+      ),
+      findsOneWidget,
+    );
 
     // Switch to Profile tab and verify consistent AssetraAppHeader + Profile content.
     await tester.tap(find.descendant(of: navBar, matching: find.text('Profile')));
@@ -783,5 +822,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(AssetraAppHeader), findsOneWidget);
     expect(find.text('Profile & Settings'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: navBar,
+        matching: find.byIcon(Icons.account_circle_rounded),
+      ),
+      findsOneWidget,
+    );
   });
 }
