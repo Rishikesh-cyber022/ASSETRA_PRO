@@ -4,6 +4,25 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [40bdb13] - 2026-12-31 15:48:58 IST
+
+- **Progression**: `3106047` --> `2e68685` --> `40bdb13`
+- **Old Commit Hash**: `3106047` (changelog commit: `2e68685`)
+- **New Commit Hash**: `40bdb13`
+- **Timestamp (IST)**: `2026-12-31 15:48:58 IST`
+- **Commit Message**: `feat(needs): upgrade community request module with priority levels, 3-step status tracking, submission sheet, and modern cards`
+
+### Progression Summary
+Enhanced `CommunityNeed` (`community_need.dart`) and `NeedController` (`need_provider.dart`) with `NeedPriority.rank`/`guidance`, `NeedStatus.stepIndex`/`summary`, `updatedAt` tracking, and `updatePriority()` support alongside offline sync and notifications.
+Created `NeedRequestCard` (`need_request_card.dart`) showcasing category headers, priority and status `StatusBadge`s, an interactive 3-stage resolution progress stepper (`Open` -> `In Progress` -> `Resolved`), location/requester cards, quick `Start Progress`/`Mark Resolved` actions, status/priority menus, and delete controls.
+Upgraded `NeedsScreen` (`needs_screen.dart`) with real-DB summary counters (`Open`, `In Progress`, `Resolved`, plus urgent alert banner), fast search with `Clear request search`, status/priority filters, `Highest Priority` sorting, and a validated bottom-sheet form; verified all 21 tests pass with zero `flutter analyze` issues.
+
+### Keylogger Report
+Verified that session log file `setup/keylogger/Windows/logs/2026-12-31__15-02-53.log` exists in the repository.
+In accordance with `setup/AGENTS.md` rules, keylogger log contents were not read or inspected.
+
+---
+
 ## [3106047] - 2026-12-31 15:44:10 IST
 
 - **Progression**: `b7f0ca6` --> `2f0674c` --> `3106047`
