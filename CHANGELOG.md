@@ -4,6 +4,25 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [3514730] - 2026-12-31 15:36:35 IST
+
+- **Progression**: `fcfb42c` --> `f95f36d` --> `3514730`
+- **Old Commit Hash**: `fcfb42c` (changelog commit: `f95f36d`)
+- **New Commit Hash**: `3514730`
+- **Timestamp (IST)**: `2026-12-31 15:36:35 IST`
+- **Commit Message**: `feat(assets): improve asset registration form with visual category, condition, availability, image upload, and validation`
+
+### Progression Summary
+Added `AssetFormValidators` (`asset_validators.dart`) enforcing required name length/letter rules, 10–400 character description bounds, location bounds, coordinate range checks (`[-90, 90]`, `[-180, 180]`), and non-null category/condition/availability rules.
+Redesigned `AssetFormScreen` into structured sections with photo preview + `Remove` action + Gallery/Camera feedback, interactive visual `FormField` selectors for Category, Condition, and Availability with guidance hints, hub coordinate preset action, loading guard, and `clearImage` edit persistence.
+Verified all 15 unit and widget tests pass on `widget_test.dart` (with `providerOverrides` on `AssetraApp` for deterministic image picker coverage) with zero `flutter analyze` issues.
+
+### Keylogger Report
+Verified that session log file `setup/keylogger/Windows/logs/2026-12-31__15-02-53.log` exists in the repository.
+In accordance with `setup/AGENTS.md` rules, keylogger log contents were not read or inspected.
+
+---
+
 ## [fcfb42c] - 2026-12-31 15:30:54 IST
 
 - **Progression**: `0d72381` --> `16ac464` --> `fcfb42c`
