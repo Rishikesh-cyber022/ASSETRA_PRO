@@ -102,6 +102,12 @@ class AssetraColors extends ThemeExtension<AssetraColors> {
   final Color mutedText;
   final bool isDark;
 
+  Color get mintContainer =>
+      isDark ? AssetraPalette.darkSurfaceHigh : AssetraPalette.mint;
+
+  Color get surfaceHighlight =>
+      isDark ? AssetraPalette.darkSurfaceHigh : AssetraPalette.ivory;
+
   static const light = AssetraColors(
     cardSurface: AssetraPalette.surfaceWhite,
     subtleSurface: AssetraPalette.surfaceWarm,
