@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/activities/presentation/screens/activities_screen.dart';
@@ -21,6 +22,28 @@ import '../features/splash_onboarding/presentation/screens/onboarding_screen.dar
 import '../features/splash_onboarding/presentation/screens/splash_screen.dart';
 import '../features/volunteers/presentation/screens/volunteers_screen.dart';
 
+CustomTransitionPage<void> _smoothAuthPage(GoRouterState state, Widget child) {
+  return CustomTransitionPage<void>(
+    key: state.pageKey,
+    transitionDuration: const Duration(milliseconds: 280),
+    reverseTransitionDuration: const Duration(milliseconds: 220),
+    child: child,
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+      return FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.04),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
+}
+
 /// Builds the complete Assetra GoRouter navigation graph.
 GoRouter createAppRouter({
   String initialLocation = '/splash',
@@ -35,19 +58,22 @@ GoRouter createAppRouter({
       ),
       GoRoute(
         path: '/onboarding',
-        builder: (_, _) => const OnboardingScreen(),
+        pageBuilder: (_, state) =>
+            _smoothAuthPage(state, const OnboardingScreen()),
       ),
       GoRoute(
         path: '/login',
-        builder: (_, _) => const LoginScreen(),
+        pageBuilder: (_, state) => _smoothAuthPage(state, const LoginScreen()),
       ),
       GoRoute(
         path: '/register',
-        builder: (_, _) => const RegisterScreen(),
+        pageBuilder: (_, state) =>
+            _smoothAuthPage(state, const RegisterScreen()),
       ),
       GoRoute(
         path: '/forgot-password',
-        builder: (_, _) => const ForgotPasswordScreen(),
+        pageBuilder: (_, state) =>
+            _smoothAuthPage(state, const ForgotPasswordScreen()),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>

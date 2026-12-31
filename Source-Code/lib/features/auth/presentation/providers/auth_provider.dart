@@ -189,6 +189,12 @@ class AuthController extends StateNotifier<AuthState> {
     state = state.copyWith(usersDirectory: users);
   }
 
+  void clearError() {
+    if (state.errorMessage != null) {
+      state = state.copyWith(clearError: true);
+    }
+  }
+
   Future<void> signOut() async {
     await _repository.signOut();
     state = state.copyWith(clearUser: true, clearError: true);

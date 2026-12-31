@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 /// Smooth fade and upward slide entrance animation for cards and sections.
@@ -24,6 +26,7 @@ class _AnimatedEntranceState extends State<AnimatedEntrance>
   late final AnimationController _controller;
   late final Animation<double> _opacity;
   late final Animation<Offset> _slide;
+  Timer? _delayTimer;
 
   @override
   void initState() {
@@ -39,7 +42,7 @@ class _AnimatedEntranceState extends State<AnimatedEntrance>
     if (widget.delay == Duration.zero) {
       _controller.forward();
     } else {
-      Future<void>.delayed(widget.delay, () {
+      _delayTimer = Timer(widget.delay, () {
         if (mounted) _controller.forward();
       });
     }
@@ -47,6 +50,7 @@ class _AnimatedEntranceState extends State<AnimatedEntrance>
 
   @override
   void dispose() {
+    _delayTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
