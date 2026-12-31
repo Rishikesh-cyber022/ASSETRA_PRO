@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +13,7 @@ import 'package:rainwater_calculator/core/utils/auth_validators.dart';
 import 'package:rainwater_calculator/features/activities/domain/entities/community_activity.dart';
 import 'package:rainwater_calculator/features/assets/domain/entities/community_asset.dart';
 import 'package:rainwater_calculator/features/assets/presentation/screens/asset_form_screen.dart';
+import 'package:rainwater_calculator/features/assets/presentation/widgets/asset_card.dart';
 import 'package:rainwater_calculator/features/auth/domain/entities/app_user.dart';
 import 'package:rainwater_calculator/features/dashboard/presentation/screens/community_hub_screen.dart';
 import 'package:rainwater_calculator/features/dashboard/presentation/screens/main_dashboard_screen.dart';
@@ -829,5 +831,111 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets(
+      'Asset cards display modern image/category icons, location details, and availability badges cleanly on phone viewport',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    late File tempImage;
+    await tester.runAsync(() async {
+      final dir = await Directory.systemTemp.createTemp('assetra_card_test_');
+      tempImage = File('${dir.path}/sample_asset.png');
+      // Valid 1x1 transparent PNG bytes.
+      const pngBytes = <int>[
+        0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D,
+        0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+        0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, 0x89, 0x00, 0x00, 0x00,
+        0x0A, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00,
+        0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00, 0x00, 0x00, 0x00, 0x49,
+        0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
+      ];
+      await tempImage.writeAsBytes(pngBytes, flush: true);
+    });
+    addTearDown(() {
+      if (tempImage.parent.existsSync()) {
+        tempImage.parent.deleteSync(recursive: true);
+      }
+    });
+
+    final now = DateTime(2026, 12, 31, 14, 50);
+    final photoAsset = CommunityAsset(
+      id: 'asset_photo_1',
+      name: 'Cedar Park Cistern',
+      category: AssetCategory.waterAndSanitation,
+      description: '15,000L community rainwater harvesting reservoir with dual filtration.',
+      locationName: 'Cedar Park Gate',
+      latitude: 11.0180,
+      longitude: 76.9560,
+      imagePath: tempImage.path,
+      condition: AssetCondition.good,
+      availability: AssetAvailability.reserved,
+      ownerId: 'u_meera',
+      ownerName: 'Meera Iyer',
+      updatedAt: now,
+    );
+    final iconAsset = CommunityAsset(
+      id: 'asset_icon_2',
+      name: 'North Solar Microgrid',
+      category: AssetCategory.energyAndSolar,
+      description: 'Shared battery bank powering emergency ward streetlamps.',
+      locationName: 'Ward 4 Hub',
+      latitude: 11.0245,
+      longitude: 76.9612,
+      condition: AssetCondition.excellent,
+      availability: AssetAvailability.available,
+      ownerId: 'u_arun',
+      ownerName: 'Arun Das',
+      updatedAt: now.subtract(const Duration(hours: 1)),
+    );
+
+    SharedPreferences.setMockInitialValues({
+      'assetra_community_assets_v1': jsonEncode([
+        photoAsset.toMap(),
+        iconAsset.toMap(),
+      ]),
+    });
+
+    await tester.pumpWidget(
+      const AssetraApp(
+        initialLocation: '/assets',
+        listenConnectivity: false,
+      ),
+    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2 of 2 registered assets'), findsOneWidget);
+    expect(find.byType(AssetCard), findsAtLeastNWidgets(1));
+    expect(find.text('Cedar Park Cistern'), findsOneWidget);
+    expect(find.text('Cedar Park Gate'), findsOneWidget);
+    expect(find.text('11.0180, 76.9560'), findsOneWidget);
+    expect(find.text('Reserved'), findsOneWidget);
+    expect(find.text('Condition: Good'), findsOneWidget);
+    expect(find.text('Meera Iyer'), findsOneWidget);
+    expect(find.byIcon(Icons.water_drop_rounded), findsAtLeastNWidgets(1));
+    expect(find.byIcon(Icons.bookmark_added_rounded), findsOneWidget);
+    expect(find.byType(Image), findsOneWidget);
+
+    // Scroll to the second card without an image and verify fallback icon visual.
+    await tester.scrollUntilVisible(
+      find.text('North Solar Microgrid'),
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Ward 4 Hub'), findsOneWidget);
+    expect(find.text('11.0245, 76.9612'), findsOneWidget);
+    expect(find.byIcon(Icons.solar_power_rounded), findsAtLeastNWidgets(1));
+    expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+
+    // Tap the map pin action button inside the location box to jump to Community Map.
+    await tester.tap(find.byTooltip('View location on map').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Community Map'), findsOneWidget);
   });
 }

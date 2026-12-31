@@ -1,6 +1,3 @@
-import 'dart:io';
-
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +9,7 @@ import '../../../../core/widgets/status_badge.dart';
 import '../../../../widgets/animated_entrance.dart';
 import '../../domain/entities/community_asset.dart';
 import '../providers/asset_provider.dart';
+import '../widgets/asset_card.dart';
 
 /// Community Asset Register list with search, multi-criteria filtering, and sorting.
 class AssetsListScreen extends ConsumerStatefulWidget {
@@ -30,26 +28,6 @@ class _AssetsListScreenState extends ConsumerState<AssetsListScreen> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
-  }
-
-  Color _availabilityColor(AssetAvailability availability) {
-    return switch (availability) {
-      AssetAvailability.available => AssetraPalette.forestPrimary,
-      AssetAvailability.reserved => AssetraPalette.gold,
-      AssetAvailability.inUse => AssetraPalette.infoTeal,
-      AssetAvailability.maintenance => AssetraPalette.warningAmber,
-    };
-  }
-
-  IconData _categoryIcon(AssetCategory category) {
-    return switch (category) {
-      AssetCategory.waterAndSanitation => Icons.water_drop_rounded,
-      AssetCategory.energyAndSolar => Icons.solar_power_rounded,
-      AssetCategory.communitySpace => Icons.domain_rounded,
-      AssetCategory.toolsAndEquipment => Icons.handyman_rounded,
-      AssetCategory.greenInfrastructure => Icons.park_rounded,
-      AssetCategory.emergencyResource => Icons.medical_services_rounded,
-    };
   }
 
   void _openFilterSheet(AssetState state) {
@@ -305,11 +283,19 @@ class _AssetsListScreenState extends ConsumerState<AssetsListScreen> {
                         ),
                       ),
                       ...AssetCategory.values.map((category) {
+                        final selected = assetState.categoryFilter == category;
                         return Padding(
                           padding: const EdgeInsets.only(right: 8),
                           child: ChoiceChip(
+                            avatar: Icon(
+                              assetCategoryIcon(category),
+                              size: 16,
+                              color: selected
+                                  ? AssetraPalette.surfaceWhite
+                                  : assetCategoryColor(category),
+                            ),
                             label: Text(category.label),
-                            selected: assetState.categoryFilter == category,
+                            selected: selected,
                             showCheckmark: false,
                             onSelected: (_) => controller.setCategoryFilter(category),
                           ),
@@ -344,149 +330,19 @@ class _AssetsListScreenState extends ConsumerState<AssetsListScreen> {
                   for (var i = 0; i < filtered.length; i++) ...[
                     AnimatedEntrance(
                       delay: Duration(milliseconds: 40 * i.clamp(0, 6)),
-                      child: _AssetCard(
+                      offsetY: 0,
+                      child: AssetCard(
                         asset: filtered[i],
-                        icon: _categoryIcon(filtered[i].category),
-                        availabilityColor:
-                            _availabilityColor(filtered[i].availability),
-                        isDark: isDark,
                         onTap: () => context.push('/assets/${filtered[i].id}'),
+                        onMapTap: () => context.push('/map'),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    AppSpacing.vMd,
                   ],
               ],
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _AssetCard extends StatelessWidget {
-  const _AssetCard({
-    required this.asset,
-    required this.icon,
-    required this.availabilityColor,
-    required this.isDark,
-    required this.onTap,
-  });
-
-  final CommunityAsset asset;
-  final IconData icon;
-  final Color availabilityColor;
-  final bool isDark;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget leadingVisual;
-    final imgPath = asset.imagePath;
-    if (imgPath != null && imgPath.isNotEmpty && !kIsWeb && File(imgPath).existsSync()) {
-      leadingVisual = ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: Image.file(
-          File(imgPath),
-          width: 72,
-          height: 72,
-          fit: BoxFit.cover,
-        ),
-      );
-    } else {
-      leadingVisual = Container(
-        width: 72,
-        height: 72,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: isDark
-                ? [AssetraPalette.forestRich, AssetraPalette.darkSurface]
-                : [AssetraPalette.mint, AssetraPalette.ivory],
-          ),
-          border: Border.all(color: AssetraPalette.gold.withValues(alpha: 0.35)),
-        ),
-        child: Icon(
-          icon,
-          size: 32,
-          color: isDark ? AssetraPalette.goldBright : AssetraPalette.forestPrimary,
-        ),
-      );
-    }
-
-    return Card(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(22),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              leadingVisual,
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            asset.name,
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        StatusBadge(
-                          label: asset.availability.label,
-                          color: availabilityColor,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.location_on_rounded,
-                          size: 14,
-                          color: AssetraPalette.gold,
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            asset.locationName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
-                      children: [
-                        StatusBadge(
-                          label: asset.category.label,
-                          color: AssetraPalette.sage,
-                        ),
-                        StatusBadge(
-                          label: 'Condition: ${asset.condition.label}',
-                          color: AssetraPalette.forestMid,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

@@ -10,6 +10,7 @@ import '../../../../core/widgets/status_badge.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../domain/entities/community_asset.dart';
 import '../providers/asset_provider.dart';
+import '../widgets/asset_card.dart';
 
 /// Detailed community asset management page with authorized edit, delete,
 /// condition grading, and availability controls.
@@ -89,8 +90,8 @@ class AssetDetailScreen extends ConsumerWidget {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(
-                            Icons.location_on_rounded,
+                          Icon(
+                            assetCategoryIcon(asset.category),
                             size: 52,
                             color: AssetraPalette.goldBright,
                           ),
@@ -124,16 +125,18 @@ class AssetDetailScreen extends ConsumerWidget {
                       children: [
                         StatusBadge(
                           label: asset.availability.label,
-                          color: AssetraPalette.forestPrimary,
-                          icon: Icons.event_available_rounded,
+                          color: assetAvailabilityColor(asset.availability),
+                          icon: assetAvailabilityIcon(asset.availability),
                         ),
                         StatusBadge(
                           label: 'Condition: ${asset.condition.label}',
-                          color: AssetraPalette.gold,
+                          color: assetConditionColor(asset.condition),
+                          icon: Icons.verified_outlined,
                         ),
                         StatusBadge(
                           label: asset.category.label,
-                          color: AssetraPalette.sage,
+                          color: assetCategoryColor(asset.category),
+                          icon: assetCategoryIcon(asset.category),
                         ),
                       ],
                     ),
