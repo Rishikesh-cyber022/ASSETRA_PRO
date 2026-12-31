@@ -53,12 +53,14 @@ class SyncState {
     this.isSyncing = false,
     this.pending = const [],
     this.lastSyncedAt,
+    this.lastError,
   });
 
   final bool isOnline;
   final bool isSyncing;
   final List<SyncOperation> pending;
   final DateTime? lastSyncedAt;
+  final String? lastError;
 
   int get pendingCount => pending.length;
 
@@ -67,12 +69,15 @@ class SyncState {
     bool? isSyncing,
     List<SyncOperation>? pending,
     DateTime? lastSyncedAt,
+    String? lastError,
+    bool clearError = false,
   }) {
     return SyncState(
       isOnline: isOnline ?? this.isOnline,
       isSyncing: isSyncing ?? this.isSyncing,
       pending: pending ?? this.pending,
       lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
+      lastError: clearError ? null : (lastError ?? this.lastError),
     );
   }
 }
@@ -170,12 +175,14 @@ class ConnectivitySyncController extends StateNotifier<SyncState> {
           pending: const [],
           isSyncing: false,
           lastSyncedAt: DateTime.now(),
+          clearError: true,
         );
         await _storage.writeMapList(_queueKey, const []);
         return syncedCount;
       }
 
       final remaining = <SyncOperation>[];
+      String? syncFailure;
       for (final op in state.pending) {
         try {
           final ref = firestore.collection(op.collection).doc(op.documentId);
@@ -185,7 +192,8 @@ class ConnectivitySyncController extends StateNotifier<SyncState> {
             await ref.set(op.payload);
           }
           syncedCount++;
-        } catch (_) {
+        } catch (err) {
+          syncFailure ??= err.toString();
           remaining.add(op);
         }
       }
@@ -194,6 +202,8 @@ class ConnectivitySyncController extends StateNotifier<SyncState> {
         pending: remaining,
         isSyncing: false,
         lastSyncedAt: DateTime.now(),
+        lastError: syncFailure,
+        clearError: syncFailure == null,
       );
       await _storage.writeMapList(
         _queueKey,
@@ -205,6 +215,22 @@ class ConnectivitySyncController extends StateNotifier<SyncState> {
         state = state.copyWith(isSyncing: false);
       }
     }
+  }
+
+  /// Removes a single queued sync operation by [operationId].
+  Future<void> removeOperation(String operationId) async {
+    final updated = state.pending.where((op) => op.id != operationId).toList();
+    state = state.copyWith(pending: updated, clearError: true);
+    await _storage.writeMapList(
+      _queueKey,
+      updated.map((item) => item.toMap()).toList(),
+    );
+  }
+
+  /// Clears all pending offline sync operations from local storage.
+  Future<void> clearPendingQueue() async {
+    state = state.copyWith(pending: const [], clearError: true);
+    await _storage.writeMapList(_queueKey, const []);
   }
 
   @override
