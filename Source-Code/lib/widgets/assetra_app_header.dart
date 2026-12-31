@@ -1,55 +1,63 @@
 import 'package:flutter/material.dart';
 
-import '../models/user_session.dart';
-import '../theme/app_theme.dart';
+import '../core/theme/app_theme.dart';
 import 'assetra_logo.dart';
 
-/// Consistent Assetra app header featuring the brand logo, page context,
-/// theme toggle, and account controls (linking cleanly back to Login).
+/// Consistent Assetra top bar applying the AssetraLogo across main screens,
+/// paired with connectivity/sync indicator, unread notifications badge,
+/// light/dark toggle, and user role/profile navigation.
 class AssetraAppHeader extends StatelessWidget {
   const AssetraAppHeader({
     super.key,
     required this.sectionTitle,
     required this.sectionSubtitle,
-    required this.session,
+    required this.isOnline,
+    required this.pendingSyncCount,
+    required this.unreadNotifications,
+    required this.roleLabel,
     required this.isDark,
     required this.onToggleTheme,
-    required this.onOpenLogin,
-    required this.onSignOut,
+    required this.onOpenNotifications,
+    required this.onOpenProfile,
+    this.onTapSync,
   });
 
   final String sectionTitle;
   final String sectionSubtitle;
-  final UserSession? session;
+  final bool isOnline;
+  final int pendingSyncCount;
+  final int unreadNotifications;
+  final String roleLabel;
   final bool isDark;
   final VoidCallback onToggleTheme;
-  final VoidCallback onOpenLogin;
-  final VoidCallback onSignOut;
+  final VoidCallback onOpenNotifications;
+  final VoidCallback onOpenProfile;
+  final VoidCallback? onTapSync;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final borderColor = isDark ? AssetraPalette.darkBorder : AssetraPalette.sageBorder;
-    final cardBg = isDark ? AssetraPalette.darkCard : AssetraPalette.ivoryCard;
+    final cardBg = isDark ? AssetraPalette.darkCard : AssetraPalette.surfaceWhite;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       decoration: BoxDecoration(
         color: cardBg,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: borderColor),
         boxShadow: [
           BoxShadow(
-            color: AssetraPalette.forestDeep.withValues(alpha: isDark ? 0.25 : 0.05),
-            blurRadius: 18,
+            color: AssetraPalette.forestDeep.withValues(alpha: isDark ? 0.22 : 0.04),
+            blurRadius: 16,
             offset: const Offset(0, 6),
           ),
         ],
       ),
       child: Row(
         children: [
-          const AssetraLogo(size: 40),
-          const SizedBox(width: 12),
+          const AssetraLogo(size: 38),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -64,26 +72,29 @@ class AssetraAppHeader extends StatelessWidget {
                             letterSpacing: -0.2,
                           ),
                     ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? AssetraPalette.gold.withValues(alpha: 0.20)
-                            : AssetraPalette.goldSoft,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(
-                          color: AssetraPalette.gold.withValues(alpha: 0.45),
+                    const SizedBox(width: 7),
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? AssetraPalette.gold.withValues(alpha: 0.22)
+                              : AssetraPalette.goldSoft,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: AssetraPalette.gold.withValues(alpha: 0.45),
+                          ),
                         ),
-                      ),
-                      child: Text(
-                        sectionTitle,
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: isDark
-                                  ? AssetraPalette.goldBright
-                                  : AssetraPalette.forestDeep,
-                            ),
+                        child: Text(
+                          sectionTitle,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                color: isDark
+                                    ? AssetraPalette.goldBright
+                                    : AssetraPalette.forestDeep,
+                              ),
+                        ),
                       ),
                     ),
                   ],
@@ -100,50 +111,101 @@ class AssetraAppHeader extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          IconButton.filledTonal(
-            tooltip: isDark ? 'Switch to Ivory Light mode' : 'Switch to Forest Dark mode',
-            onPressed: onToggleTheme,
-            style: IconButton.styleFrom(
-              backgroundColor: isDark
-                  ? AssetraPalette.darkSurface
-                  : AssetraPalette.sageMist,
-              foregroundColor: isDark
-                  ? AssetraPalette.goldBright
-                  : AssetraPalette.forestPrimary,
-            ),
-            icon: Icon(
-              isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-              size: 20,
-            ),
-          ),
           const SizedBox(width: 6),
           InkWell(
-            onTap: () => _showAccountSheet(context),
+            onTap: onTapSync,
+            borderRadius: BorderRadius.circular(999),
+            child: Tooltip(
+              message: isOnline
+                  ? (pendingSyncCount > 0
+                      ? 'Online · Tap to sync $pendingSyncCount pending'
+                      : 'Online · Local cache synced')
+                  : 'Offline mode · $pendingSyncCount queued',
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                decoration: BoxDecoration(
+                  color: isOnline
+                      ? (isDark ? AssetraPalette.darkSurface : AssetraPalette.mint)
+                      : AssetraPalette.warningAmber.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      isOnline
+                          ? (pendingSyncCount > 0
+                              ? Icons.sync_rounded
+                              : Icons.cloud_done_rounded)
+                          : Icons.cloud_off_rounded,
+                      size: 15,
+                      color: isOnline
+                          ? (isDark
+                              ? const Color(0xFF6DD3A4)
+                              : AssetraPalette.forestPrimary)
+                          : AssetraPalette.warningAmber,
+                    ),
+                    if (pendingSyncCount > 0) ...[
+                      const SizedBox(width: 4),
+                      Text(
+                        '$pendingSyncCount',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: isDark
+                              ? AssetraPalette.goldBright
+                              : AssetraPalette.forestDeep,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Notifications',
+            onPressed: onOpenNotifications,
+            icon: Badge(
+              isLabelVisible: unreadNotifications > 0,
+              label: Text('$unreadNotifications'),
+              backgroundColor: AssetraPalette.gold,
+              textColor: AssetraPalette.forestDeep,
+              child: const Icon(Icons.notifications_outlined, size: 22),
+            ),
+          ),
+          IconButton(
+            tooltip: isDark ? 'Switch to Light mode' : 'Switch to Dark mode',
+            onPressed: onToggleTheme,
+            icon: Icon(
+              isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+              size: 21,
+            ),
+          ),
+          InkWell(
+            onTap: onOpenProfile,
             borderRadius: BorderRadius.circular(14),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
-                color: isDark ? AssetraPalette.forestMid : AssetraPalette.forestPrimary,
+                color: AssetraPalette.forestPrimary,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    session?.isGuest == false
-                        ? Icons.verified_user_rounded
-                        : Icons.person_outline_rounded,
-                    size: 17,
+                  const Icon(
+                    Icons.person_rounded,
+                    size: 16,
                     color: AssetraPalette.goldBright,
                   ),
-                  const SizedBox(width: 5),
+                  const SizedBox(width: 4),
                   Text(
-                    session?.isGuest == false ? 'Account' : 'Sign in',
+                    roleLabel,
                     style: const TextStyle(
-                      color: AssetraPalette.ivoryCard,
+                      color: AssetraPalette.surfaceWhite,
                       fontWeight: FontWeight.w700,
-                      fontSize: 12,
+                      fontSize: 11.5,
                     ),
                   ),
                 ],
@@ -152,85 +214,6 @@ class AssetraAppHeader extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-
-  void _showAccountSheet(BuildContext context) {
-    final activeSession = session;
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      backgroundColor: Theme.of(context).cardTheme.color,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (sheetContext) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    const AssetraLogo(size: 46),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            activeSession?.displayName ?? 'Guest Explorer',
-                            style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                ),
-                          ),
-                          Text(
-                            activeSession?.email ?? 'Offline local session',
-                            style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(
-                                  color: Theme.of(sheetContext).colorScheme.onSurfaceVariant,
-                                ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                if (activeSession == null || activeSession.isGuest)
-                  FilledButton.icon(
-                    onPressed: () {
-                      Navigator.of(sheetContext).pop();
-                      onOpenLogin();
-                    },
-                    icon: const Icon(Icons.login_rounded),
-                    label: const Text('Go to Login Page'),
-                  )
-                else ...[
-                  OutlinedButton.icon(
-                    onPressed: () {
-                      Navigator.of(sheetContext).pop();
-                      onOpenLogin();
-                    },
-                    icon: const Icon(Icons.switch_account_rounded),
-                    label: const Text('Switch Account'),
-                  ),
-                  const SizedBox(height: 10),
-                  FilledButton.icon(
-                    onPressed: () {
-                      Navigator.of(sheetContext).pop();
-                      onSignOut();
-                    },
-                    icon: const Icon(Icons.logout_rounded),
-                    label: const Text('Sign Out'),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 }
