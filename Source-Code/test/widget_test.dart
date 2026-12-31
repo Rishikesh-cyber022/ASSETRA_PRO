@@ -1144,6 +1144,188 @@ void main() {
     expect(find.text('Reserved'), findsOneWidget);
     expect(find.text('Condition: Excellent'), findsOneWidget);
   });
+
+  testWidgets(
+      'Asset detail page shows image preview, complete info, live status updates, and role-gated edit/delete',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    late File tempImage;
+    await tester.runAsync(() async {
+      final dir = await Directory.systemTemp.createTemp('assetra_detail_test_');
+      tempImage = File('${dir.path}/detail_cistern.png');
+      const pngBytes = <int>[
+        0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D,
+        0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+        0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, 0x89, 0x00, 0x00, 0x00,
+        0x0A, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00,
+        0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00, 0x00, 0x00, 0x00, 0x49,
+        0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
+      ];
+      await tempImage.writeAsBytes(pngBytes, flush: true);
+    });
+    addTearDown(() {
+      if (tempImage.parent.existsSync()) {
+        tempImage.parent.deleteSync(recursive: true);
+      }
+    });
+
+    final now = DateTime(2026, 12, 31, 14, 55);
+    final adminUser = AppUser(
+      id: 'admin_1',
+      name: 'Riya Sen',
+      email: 'riya@assetra.org',
+      role: UserRole.admin,
+      createdAt: now,
+    );
+    final sampleAsset = CommunityAsset(
+      id: 'asset_detail_1',
+      name: 'Cedar Park Cistern',
+      category: AssetCategory.waterAndSanitation,
+      description: '15,000L dual-filtered neighborhood rainwater reservoir.',
+      locationName: 'Cedar Park Gate',
+      latitude: 11.0180,
+      longitude: 76.9560,
+      imagePath: tempImage.path,
+      condition: AssetCondition.excellent,
+      availability: AssetAvailability.available,
+      ownerId: 'u_meera',
+      ownerName: 'Meera Iyer',
+      updatedAt: now,
+    );
+
+    SharedPreferences.setMockInitialValues({
+      'assetra_current_user_v2': jsonEncode(adminUser.toMap()),
+      'assetra_community_assets_v1': jsonEncode([sampleAsset.toMap()]),
+    });
+
+    await tester.pumpWidget(
+      const AssetraApp(
+        initialLocation: '/assets',
+        listenConnectivity: false,
+      ),
+    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+
+    // Open details page from AssetCard.
+    await tester.tap(find.text('Cedar Park Cistern'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Asset Details'), findsOneWidget);
+    expect(find.text('Preview'), findsOneWidget);
+    expect(find.byType(Image), findsOneWidget);
+
+    // Open fullscreen interactive image preview and close it.
+    await tester.tap(find.text('Preview'));
+    await tester.pumpAndSettle();
+    expect(find.byType(InteractiveViewer), findsOneWidget);
+    await tester.tap(find.byTooltip('Close preview'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Availability: Available'), findsOneWidget);
+    expect(find.text('Complete Information'), findsOneWidget);
+    expect(find.text('GPS: 11.0180, 76.9560'), findsOneWidget);
+    expect(find.text('Meera Iyer'), findsOneWidget);
+    expect(find.text('asset_detail_1'), findsOneWidget);
+
+    // Update availability status live via Quick Status Management.
+    final detailScroll = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.text('Quick Status Management'),
+      180,
+      scrollable: detailScroll,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Admin Access'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Maintenance'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Maintenance'));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Availability: Maintenance'),
+      -200,
+      scrollable: detailScroll,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Availability: Maintenance'), findsOneWidget);
+
+    // Authorized delete removes the asset and returns to the register.
+    await tester.scrollUntilVisible(
+      find.text('Delete Asset'),
+      200,
+      scrollable: detailScroll,
+    );
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete Asset'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete Asset?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('No community assets registered yet'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Resident without ownership sees read-only Asset details without edit/delete actions',
+      (tester) async {
+    final now = DateTime(2026, 12, 31, 14, 55);
+    final residentUser = AppUser(
+      id: 'res_other',
+      name: 'Kiran Rao',
+      email: 'kiran@assetra.org',
+      role: UserRole.resident,
+      createdAt: now,
+    );
+    final otherAsset = CommunityAsset(
+      id: 'asset_ro_1',
+      name: 'West Borewell Pump',
+      category: AssetCategory.waterAndSanitation,
+      description: 'Community shared drinking water handpump.',
+      locationName: 'West Gate',
+      latitude: 11.0150,
+      longitude: 76.9510,
+      condition: AssetCondition.good,
+      availability: AssetAvailability.available,
+      ownerId: 'u_owner_99',
+      ownerName: 'Anita Roy',
+      updatedAt: now,
+    );
+
+    SharedPreferences.setMockInitialValues({
+      'assetra_current_user_v2': jsonEncode(residentUser.toMap()),
+      'assetra_community_assets_v1': jsonEncode([otherAsset.toMap()]),
+    });
+
+    await tester.pumpWidget(
+      const AssetraApp(
+        initialLocation: '/assets/asset_ro_1',
+        listenConnectivity: false,
+      ),
+    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('West Borewell Pump'), findsOneWidget);
+    expect(find.byTooltip('Edit Asset'), findsNothing);
+    expect(find.byTooltip('Delete Asset'), findsNothing);
+    expect(find.text('Quick Status Management'), findsNothing);
+
+    await tester.scrollUntilVisible(
+      find.text('View-only access'),
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('View-only access'), findsOneWidget);
+    expect(find.text('Report Need'), findsOneWidget);
+  });
 }
 
 class _StubImagePickerService extends ImagePickerService {
