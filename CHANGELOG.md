@@ -4,6 +4,25 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [b7f0ca6] - 2026-12-31 15:40:20 IST
+
+- **Progression**: `3514730` --> `5a8c156` --> `b7f0ca6`
+- **Old Commit Hash**: `3514730` (changelog commit: `5a8c156`)
+- **New Commit Hash**: `b7f0ca6`
+- **Timestamp (IST)**: `2026-12-31 15:40:20 IST`
+- **Commit Message**: `feat(assets): improve asset details with image zoom preview, complete metadata, availability management, and role-gated actions`
+
+### Progression Summary
+Upgraded `AssetDetailScreen` (`asset_detail_screen.dart`) with `_AssetHeroPreview` supporting full-screen `InteractiveViewer` photo zoom preview or quick photo attachment fallback, plus high-contrast overlaid category and availability badges.
+Added a structured `Complete Information` metadata section (`locationName`, GPS coordinates + map jump, registered owner, category, formatted timestamp, and asset ID) alongside live status management chips (`Availability Status` & `Condition Grade`) with SnackBar feedback.
+Enforced role-based management (`Admin Access`, `Volunteer Steward`, `Owner Access`) with responsive `Edit Asset` and confirmed destructive `Delete Asset` actions, plus read-only protection (`View-only access` + `Report Need`), passing all 17 unit and widget tests with zero `flutter analyze` issues.
+
+### Keylogger Report
+Verified that session log file `setup/keylogger/Windows/logs/2026-12-31__15-02-53.log` exists in the repository.
+In accordance with `setup/AGENTS.md` rules, keylogger log contents were not read or inspected.
+
+---
+
 ## [3514730] - 2026-12-31 15:36:35 IST
 
 - **Progression**: `fcfb42c` --> `f95f36d` --> `3514730`
