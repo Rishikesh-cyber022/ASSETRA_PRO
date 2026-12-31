@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/section_header.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../../../../widgets/animated_entrance.dart';
 import '../../../activities/presentation/providers/activity_provider.dart';
@@ -27,7 +29,7 @@ class MainDashboardScreen extends ConsumerWidget {
     final needs = ref.watch(needControllerProvider);
     final volunteers = ref.watch(volunteerControllerProvider);
     final activities = ref.watch(activityControllerProvider);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final brand = context.assetraColors;
 
     final availableAssets = assets
         .where((a) => a.availability == AssetAvailability.available)
@@ -37,40 +39,16 @@ class MainDashboardScreen extends ConsumerWidget {
 
     return SafeArea(
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
+        padding: AppSpacing.screenPadding,
         children: [
           if (header != null) ...[
             AnimatedEntrance(child: header!),
-            const SizedBox(height: 16),
+            AppSpacing.vLg,
           ],
 
-          // Hero greeting & primary register action.
           AnimatedEntrance(
             delay: const Duration(milliseconds: 50),
-            child: Container(
-              padding: const EdgeInsets.all(22),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    AssetraPalette.forestDeep,
-                    AssetraPalette.forestPrimary,
-                    AssetraPalette.forestRich,
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(26),
-                border: Border.all(
-                  color: AssetraPalette.gold.withValues(alpha: 0.40),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: AssetraPalette.forestDeep.withValues(alpha: 0.22),
-                    blurRadius: 20,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
-              ),
+            child: AssetraHeroSurface(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -88,16 +66,17 @@ class MainDashboardScreen extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                  AppSpacing.vMd,
                   Text(
                     'Hello, ${user?.name ?? 'Neighbor'}',
                     style: const TextStyle(
                       color: AssetraPalette.ivory,
                       fontSize: 23,
                       fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  AppSpacing.vXs,
                   const Text(
                     'Track shared neighborhood assets, coordinate community requests, and steward local resources together.',
                     style: TextStyle(
@@ -106,10 +85,10 @@ class MainDashboardScreen extends ConsumerWidget {
                       height: 1.45,
                     ),
                   ),
-                  const SizedBox(height: 18),
+                  AppSpacing.vLg,
                   Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
                     children: [
                       FilledButton.icon(
                         onPressed: () => context.push('/assets/new'),
@@ -143,9 +122,8 @@ class MainDashboardScreen extends ConsumerWidget {
             ),
           ),
 
-          const SizedBox(height: 18),
+          AppSpacing.vLg,
 
-          // Accurate live database metrics (0 when empty; never fabricated).
           AnimatedEntrance(
             delay: const Duration(milliseconds: 90),
             child: Row(
@@ -156,12 +134,11 @@ class MainDashboardScreen extends ConsumerWidget {
                     label: 'Registered Assets',
                     value: '${assets.length}',
                     subtitle: '$availableAssets available',
-                    accent: AssetraPalette.forestPrimary,
-                    isDark: isDark,
+                    accent: brand.accentGreen,
                     onTap: () => context.go('/assets'),
                   ),
                 ),
-                const SizedBox(width: 12),
+                AppSpacing.hMd,
                 Expanded(
                   child: _DashboardStatCard(
                     icon: Icons.support_agent_rounded,
@@ -169,14 +146,13 @@ class MainDashboardScreen extends ConsumerWidget {
                     value: '${needs.length}',
                     subtitle: '$openNeeds open',
                     accent: AssetraPalette.gold,
-                    isDark: isDark,
                     onTap: () => context.push('/needs'),
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          AppSpacing.vMd,
           AnimatedEntrance(
             delay: const Duration(milliseconds: 130),
             child: Row(
@@ -188,11 +164,10 @@ class MainDashboardScreen extends ConsumerWidget {
                     value: '${volunteers.length}',
                     subtitle: 'Enrolled helpers',
                     accent: AssetraPalette.sage,
-                    isDark: isDark,
                     onTap: () => context.push('/volunteers'),
                   ),
                 ),
-                const SizedBox(width: 12),
+                AppSpacing.hMd,
                 Expanded(
                   child: _DashboardStatCard(
                     icon: Icons.event_available_rounded,
@@ -200,7 +175,6 @@ class MainDashboardScreen extends ConsumerWidget {
                     value: '${activities.length}',
                     subtitle: 'Community drives',
                     accent: AssetraPalette.forestMid,
-                    isDark: isDark,
                     onTap: () => context.push('/activities'),
                   ),
                 ),
@@ -208,18 +182,18 @@ class MainDashboardScreen extends ConsumerWidget {
             ),
           ),
 
-          const SizedBox(height: 20),
+          AppSpacing.vXl,
 
-          Text(
-            'Quick Actions',
-            style: Theme.of(context).textTheme.titleMedium,
+          const AssetraSectionHeader(
+            title: 'Quick Actions',
+            subtitle: 'Jump straight into key community workflows',
           ),
-          const SizedBox(height: 10),
+          AppSpacing.vMd,
           AnimatedEntrance(
             delay: const Duration(milliseconds: 160),
             child: Wrap(
-              spacing: 10,
-              runSpacing: 10,
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
               children: [
                 _QuickActionChip(
                   icon: Icons.map_rounded,
@@ -256,24 +230,19 @@ class MainDashboardScreen extends ConsumerWidget {
             ),
           ),
 
-          const SizedBox(height: 22),
+          AppSpacing.vXl,
 
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Recent Community Activity',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ),
-              if (activities.isNotEmpty)
-                TextButton(
-                  onPressed: () => context.push('/activities'),
-                  child: const Text('See all'),
-                ),
-            ],
+          AssetraSectionHeader(
+            title: 'Recent Community Activity',
+            subtitle: 'Latest assets and events logged in this workspace',
+            trailing: activities.isNotEmpty
+                ? TextButton(
+                    onPressed: () => context.push('/activities'),
+                    child: const Text('See all'),
+                  )
+                : null,
           ),
-          const SizedBox(height: 8),
+          AppSpacing.vMd,
 
           if (activities.isEmpty && assets.isEmpty && needs.isEmpty)
             EmptyStateCard(
@@ -288,11 +257,21 @@ class MainDashboardScreen extends ConsumerWidget {
             if (assets.isNotEmpty)
               Card(
                 child: ListTile(
-                  leading: const CircleAvatar(
-                    backgroundColor: AssetraPalette.mint,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.lg,
+                    vertical: AppSpacing.sm,
+                  ),
+                  leading: Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: brand.isDark
+                          ? AssetraPalette.darkSurface
+                          : AssetraPalette.mint,
+                      borderRadius: AppRadius.mdBorder,
+                    ),
                     child: Icon(
                       Icons.inventory_2_rounded,
-                      color: AssetraPalette.forestPrimary,
+                      color: brand.accentGreen,
                     ),
                   ),
                   title: Text(
@@ -304,20 +283,28 @@ class MainDashboardScreen extends ConsumerWidget {
                   ),
                   trailing: StatusBadge(
                     label: assets.first.availability.label,
-                    color: AssetraPalette.forestPrimary,
+                    color: brand.accentGreen,
                   ),
                   onTap: () => context.push('/assets/${assets.first.id}'),
                 ),
               ),
             if (activities.isNotEmpty) ...[
-              const SizedBox(height: 10),
+              AppSpacing.vMd,
               Card(
                 child: ListTile(
-                  leading: const CircleAvatar(
-                    backgroundColor: AssetraPalette.goldSoft,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.lg,
+                    vertical: AppSpacing.sm,
+                  ),
+                  leading: Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: brand.goldContainer,
+                      borderRadius: AppRadius.mdBorder,
+                    ),
                     child: Icon(
                       Icons.event_available_rounded,
-                      color: AssetraPalette.forestDeep,
+                      color: brand.onGoldContainer,
                     ),
                   ),
                   title: Text(
@@ -345,7 +332,6 @@ class _DashboardStatCard extends StatelessWidget {
     required this.value,
     required this.subtitle,
     required this.accent,
-    required this.isDark,
     required this.onTap,
   });
 
@@ -354,45 +340,54 @@ class _DashboardStatCard extends StatelessWidget {
   final String value;
   final String subtitle;
   final Color accent;
-  final bool isDark;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(22),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(9),
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: isDark ? 0.22 : 0.14),
-                  borderRadius: BorderRadius.circular(12),
+    final brand = context.assetraColors;
+    return Container(
+      decoration: BoxDecoration(
+        color: brand.cardSurface,
+        borderRadius: AppRadius.lgBorder,
+        border: Border.all(color: brand.cardBorder),
+        boxShadow: AssetraShadows.softCard(isDark: brand.isDark),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: AppRadius.lgBorder,
+          child: Padding(
+            padding: AppSpacing.compactCardPadding,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: brand.isDark ? 0.22 : 0.14),
+                    borderRadius: AppRadius.smBorder,
+                  ),
+                  child: Icon(icon, size: 20, color: accent),
                 ),
-                child: Icon(icon, size: 20, color: accent),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                value,
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 2),
-              Text(
-                label,
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-              ),
-              Text(
-                subtitle,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
+                AppSpacing.vMd,
+                Text(
+                  value,
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+                Text(
+                  subtitle,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -413,8 +408,9 @@ class _QuickActionChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final brand = context.assetraColors;
     return ActionChip(
-      avatar: Icon(icon, size: 17, color: AssetraPalette.forestPrimary),
+      avatar: Icon(icon, size: 17, color: brand.accentGreen),
       label: Text(label),
       onPressed: onTap,
     );

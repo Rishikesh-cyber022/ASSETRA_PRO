@@ -6,7 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/section_header.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../../../../services/core_providers.dart';
 import '../../../auth/domain/entities/app_user.dart';
@@ -127,13 +129,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       child: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
+          padding: AppSpacing.screenPadding,
           children: [
-            Text(
-              'Profile & Settings',
-              style: Theme.of(context).textTheme.headlineSmall,
+            const AssetraSectionHeader(
+              title: 'Profile & Settings',
+              subtitle: 'Manage role profile, appearance, and offline sync',
             ),
-            const SizedBox(height: 14),
+            AppSpacing.vMd,
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(20),
@@ -288,6 +290,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
                       initialValue: _availability,
+                      isExpanded: true,
                       decoration: const InputDecoration(
                         labelText: 'Volunteer Availability',
                         prefixIcon: Icon(Icons.schedule_rounded),

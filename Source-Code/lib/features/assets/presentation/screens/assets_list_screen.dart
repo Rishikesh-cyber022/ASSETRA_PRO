@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/section_header.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../../../../widgets/animated_entrance.dart';
 import '../../domain/entities/community_asset.dart';
@@ -220,45 +222,31 @@ class _AssetsListScreenState extends ConsumerState<AssetsListScreen> {
         children: [
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 88),
+              padding: AppSpacing.screenWithFabPadding,
               children: [
                 if (widget.header != null) ...[
                   widget.header!,
-                  const SizedBox(height: 16),
+                  AppSpacing.vLg,
                 ],
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Community Asset Register',
-                            style: Theme.of(context).textTheme.titleLarge,
-                          ),
-                          Text(
-                            '${filtered.length} of ${assetState.assets.length} registered assets',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ],
-                      ),
+                AssetraSectionHeader(
+                  title: 'Community Asset Register',
+                  subtitle:
+                      '${filtered.length} of ${assetState.assets.length} registered assets',
+                  trailing: FilledButton.icon(
+                    onPressed: () => context.push('/assets/new'),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 44),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
                     ),
-                    FilledButton.icon(
-                      onPressed: () => context.push('/assets/new'),
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 44),
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                      ),
-                      icon: const Icon(
-                        Icons.add_rounded,
-                        size: 18,
-                        color: AssetraPalette.goldBright,
-                      ),
-                      label: const Text('Register'),
+                    icon: const Icon(
+                      Icons.add_rounded,
+                      size: 18,
+                      color: AssetraPalette.goldBright,
                     ),
-                  ],
+                    label: const Text('Register'),
+                  ),
                 ),
-                const SizedBox(height: 14),
+                AppSpacing.vMd,
                 Row(
                   children: [
                     Expanded(

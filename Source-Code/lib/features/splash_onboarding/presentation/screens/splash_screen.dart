@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../widgets/assetra_logo.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -82,17 +83,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
         child: Container(
           width: double.infinity,
           height: double.infinity,
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                AssetraPalette.forestDeep,
-                AssetraPalette.forestPrimary,
-                AssetraPalette.forestRich,
-              ],
-            ),
-          ),
+          decoration: const BoxDecoration(gradient: AssetraGradients.hero),
           child: Stack(
             alignment: Alignment.center,
             children: [
@@ -172,7 +163,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                               width: 56,
                               height: 3,
                               decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(999),
+                                borderRadius: AppRadius.pillBorder,
                                 gradient: const LinearGradient(
                                   colors: [
                                     AssetraPalette.gold,
@@ -201,7 +192,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                             SizedBox(
                               width: 152,
                               child: ClipRRect(
-                                borderRadius: BorderRadius.circular(999),
+                                borderRadius: AppRadius.pillBorder,
                                 child: LinearProgressIndicator(
                                   minHeight: 4,
                                   backgroundColor:

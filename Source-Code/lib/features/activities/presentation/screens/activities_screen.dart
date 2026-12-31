@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/section_header.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../../../../widgets/animated_entrance.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -80,6 +82,7 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen> {
                         const SizedBox(height: 12),
                         DropdownButtonFormField<String>(
                           initialValue: category,
+                          isExpanded: true,
                           decoration: const InputDecoration(
                             labelText: 'Event Category',
                             prefixIcon: Icon(Icons.category_outlined),
@@ -180,45 +183,31 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen> {
           : null,
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 88),
+          padding: AppSpacing.screenWithFabPadding,
           children: [
             if (widget.header != null) ...[
               widget.header!,
-              const SizedBox(height: 16),
+              AppSpacing.vLg,
             ],
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Community Activity Tracker',
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      Text(
-                        '${activities.length} logged events & participation drives',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
+            AssetraSectionHeader(
+              title: 'Community Activity Tracker',
+              subtitle:
+                  '${activities.length} logged events & participation drives',
+              trailing: FilledButton.icon(
+                onPressed: _openCreateActivitySheet,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
                 ),
-                FilledButton.icon(
-                  onPressed: _openCreateActivitySheet,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 44),
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                  ),
-                  icon: const Icon(
-                    Icons.add_rounded,
-                    size: 18,
-                    color: AssetraPalette.goldBright,
-                  ),
-                  label: const Text('New Event'),
+                icon: const Icon(
+                  Icons.add_rounded,
+                  size: 18,
+                  color: AssetraPalette.goldBright,
                 ),
-              ],
+                label: const Text('New Event'),
+              ),
             ),
-            const SizedBox(height: 16),
+            AppSpacing.vLg,
             if (activities.isEmpty)
               EmptyStateCard(
                 icon: Icons.event_available_outlined,

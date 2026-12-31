@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_spacing.dart';
 import '../theme/app_theme.dart';
 
 /// Pill status badge with rounded border and semantic colors.
@@ -17,12 +18,12 @@ class StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = context.assetraColors.isDark;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: color.withValues(alpha: isDark ? 0.24 : 0.12),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: AppRadius.pillBorder,
         border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
       child: Row(
@@ -65,25 +66,28 @@ class EmptyStateCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final brand = context.assetraColors;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 34),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.xxl,
+          vertical: AppSpacing.xxxl,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppSpacing.lg),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: isDark ? AssetraPalette.darkSurface : AssetraPalette.mint,
+                color: brand.isDark ? AssetraPalette.darkSurface : AssetraPalette.mint,
                 border: Border.all(
                   color: AssetraPalette.gold.withValues(alpha: 0.45),
                 ),
               ),
               child: Icon(icon, size: 34, color: AssetraPalette.gold),
             ),
-            const SizedBox(height: 16),
+            AppSpacing.vLg,
             Text(
               title,
               textAlign: TextAlign.center,
@@ -91,14 +95,14 @@ class EmptyStateCard extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                   ),
             ),
-            const SizedBox(height: 8),
+            AppSpacing.vSm,
             Text(
               message,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodySmall,
             ),
             if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: 18),
+              AppSpacing.vXl,
               FilledButton.icon(
                 onPressed: onAction,
                 icon: const Icon(Icons.add_rounded, color: AssetraPalette.goldBright),

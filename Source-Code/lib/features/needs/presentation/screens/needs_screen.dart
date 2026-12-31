@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/section_header.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../../../../widgets/animated_entrance.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -101,6 +103,7 @@ class _NeedsScreenState extends ConsumerState<NeedsScreen> {
                         const SizedBox(height: 12),
                         DropdownButtonFormField<String>(
                           initialValue: category,
+                          isExpanded: true,
                           decoration: const InputDecoration(
                             labelText: 'Category',
                             prefixIcon: Icon(Icons.category_outlined),
@@ -204,45 +207,31 @@ class _NeedsScreenState extends ConsumerState<NeedsScreen> {
       appBar: widget.header == null ? AppBar(title: const Text('Community Needs')) : null,
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 88),
+          padding: AppSpacing.screenWithFabPadding,
           children: [
             if (widget.header != null) ...[
               widget.header!,
-              const SizedBox(height: 16),
+              AppSpacing.vLg,
             ],
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Community Needs',
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      Text(
-                        '${needs.where((n) => n.status != NeedStatus.resolved).length} active requests',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
+            AssetraSectionHeader(
+              title: 'Community Needs',
+              subtitle:
+                  '${needs.where((n) => n.status != NeedStatus.resolved).length} active requests',
+              trailing: FilledButton.icon(
+                onPressed: _openCreateNeedSheet,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
                 ),
-                FilledButton.icon(
-                  onPressed: _openCreateNeedSheet,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 44),
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                  ),
-                  icon: const Icon(
-                    Icons.add_rounded,
-                    size: 18,
-                    color: AssetraPalette.goldBright,
-                  ),
-                  label: const Text('New Need'),
+                icon: const Icon(
+                  Icons.add_rounded,
+                  size: 18,
+                  color: AssetraPalette.goldBright,
                 ),
-              ],
+                label: const Text('New Need'),
+              ),
             ),
-            const SizedBox(height: 12),
+            AppSpacing.vMd,
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(

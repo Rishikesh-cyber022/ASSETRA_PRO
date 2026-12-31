@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'app_spacing.dart';
+
 /// Unified brand palette combining Forest Green, Mint, Sage, Ivory, and Gold.
 abstract final class AssetraPalette {
-  // Primary Forest Green hierarchy (Prompts 05 + Brand spec)
+  // Primary Forest Green hierarchy
   static const forestPrimary = Color(0xFF176B4D);
   static const forestDeep = Color(0xFF0E291F);
   static const forestRich = Color(0xFF1B4332);
   static const forestMid = Color(0xFF2D6A4F);
+  static const leafLight = Color(0xFF478968);
 
   // Mint & Sage accents
   static const mint = Color(0xFFDDF5E8);
@@ -20,10 +23,12 @@ abstract final class AssetraPalette {
   static const ivory = Color(0xFFFAF7F0);
   static const surfaceWhite = Color(0xFFFFFFFF);
   static const surfaceWarm = Color(0xFFF2F6F3);
+  static const onSurfaceMutedLight = Color(0xFF476053);
 
-  // Metallic Gold accents (Logo, badges, highlights)
+  // Metallic Gold accents
   static const gold = Color(0xFFC9A227);
   static const goldBright = Color(0xFFE4C465);
+  static const goldDeep = Color(0xFF9E7B16);
   static const goldSoft = Color(0xFFF7EECA);
 
   // Semantic statuses
@@ -35,7 +40,132 @@ abstract final class AssetraPalette {
   static const darkBackground = Color(0xFF0B1913);
   static const darkSurface = Color(0xFF12261D);
   static const darkCard = Color(0xFF183126);
+  static const darkSurfaceHigh = Color(0xFF204133);
   static const darkBorder = Color(0xFF284839);
+  static const darkPrimaryMint = Color(0xFF6DD3A4);
+  static const darkGoldContainer = Color(0xFF3E3416);
+  static const darkNavIndicator = Color(0xFF224938);
+  static const onSurfaceMutedDark = Color(0xFFB4C9BC);
+}
+
+/// Shared gradient & elevation presets so visual surfaces remain consistent.
+abstract final class AssetraGradients {
+  static const LinearGradient hero = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [
+      AssetraPalette.forestDeep,
+      AssetraPalette.forestPrimary,
+      AssetraPalette.forestRich,
+    ],
+  );
+}
+
+abstract final class AssetraShadows {
+  static List<BoxShadow> softCard({required bool isDark}) => [
+        BoxShadow(
+          color: AssetraPalette.forestDeep.withValues(alpha: isDark ? 0.24 : 0.05),
+          blurRadius: 18,
+          offset: const Offset(0, 6),
+        ),
+      ];
+
+  static List<BoxShadow> heroCard() => [
+        BoxShadow(
+          color: AssetraPalette.forestDeep.withValues(alpha: 0.22),
+          blurRadius: 22,
+          offset: const Offset(0, 10),
+        ),
+      ];
+}
+
+/// Theme-aware brand extension providing constant semantic tokens for widgets.
+@immutable
+class AssetraColors extends ThemeExtension<AssetraColors> {
+  const AssetraColors({
+    required this.cardSurface,
+    required this.subtleSurface,
+    required this.cardBorder,
+    required this.goldContainer,
+    required this.onGoldContainer,
+    required this.accentGreen,
+    required this.mutedText,
+    required this.isDark,
+  });
+
+  final Color cardSurface;
+  final Color subtleSurface;
+  final Color cardBorder;
+  final Color goldContainer;
+  final Color onGoldContainer;
+  final Color accentGreen;
+  final Color mutedText;
+  final bool isDark;
+
+  static const light = AssetraColors(
+    cardSurface: AssetraPalette.surfaceWhite,
+    subtleSurface: AssetraPalette.surfaceWarm,
+    cardBorder: AssetraPalette.sageBorder,
+    goldContainer: AssetraPalette.goldSoft,
+    onGoldContainer: AssetraPalette.forestDeep,
+    accentGreen: AssetraPalette.forestPrimary,
+    mutedText: AssetraPalette.onSurfaceMutedLight,
+    isDark: false,
+  );
+
+  static const dark = AssetraColors(
+    cardSurface: AssetraPalette.darkCard,
+    subtleSurface: AssetraPalette.darkSurface,
+    cardBorder: AssetraPalette.darkBorder,
+    goldContainer: AssetraPalette.darkGoldContainer,
+    onGoldContainer: AssetraPalette.goldBright,
+    accentGreen: AssetraPalette.darkPrimaryMint,
+    mutedText: AssetraPalette.onSurfaceMutedDark,
+    isDark: true,
+  );
+
+  @override
+  AssetraColors copyWith({
+    Color? cardSurface,
+    Color? subtleSurface,
+    Color? cardBorder,
+    Color? goldContainer,
+    Color? onGoldContainer,
+    Color? accentGreen,
+    Color? mutedText,
+    bool? isDark,
+  }) {
+    return AssetraColors(
+      cardSurface: cardSurface ?? this.cardSurface,
+      subtleSurface: subtleSurface ?? this.subtleSurface,
+      cardBorder: cardBorder ?? this.cardBorder,
+      goldContainer: goldContainer ?? this.goldContainer,
+      onGoldContainer: onGoldContainer ?? this.onGoldContainer,
+      accentGreen: accentGreen ?? this.accentGreen,
+      mutedText: mutedText ?? this.mutedText,
+      isDark: isDark ?? this.isDark,
+    );
+  }
+
+  @override
+  AssetraColors lerp(ThemeExtension<AssetraColors>? other, double t) {
+    if (other is! AssetraColors) return this;
+    return AssetraColors(
+      cardSurface: Color.lerp(cardSurface, other.cardSurface, t)!,
+      subtleSurface: Color.lerp(subtleSurface, other.subtleSurface, t)!,
+      cardBorder: Color.lerp(cardBorder, other.cardBorder, t)!,
+      goldContainer: Color.lerp(goldContainer, other.goldContainer, t)!,
+      onGoldContainer: Color.lerp(onGoldContainer, other.onGoldContainer, t)!,
+      accentGreen: Color.lerp(accentGreen, other.accentGreen, t)!,
+      mutedText: Color.lerp(mutedText, other.mutedText, t)!,
+      isDark: t < 0.5 ? isDark : other.isDark,
+    );
+  }
+}
+
+extension AssetraThemeX on BuildContext {
+  AssetraColors get assetraColors =>
+      Theme.of(this).extension<AssetraColors>() ?? AssetraColors.light;
 }
 
 /// Material 3 Light & Dark design system for Assetra.
@@ -60,6 +190,7 @@ abstract final class AppTheme {
           ),
           titleLarge: themed.titleLarge?.copyWith(
             fontWeight: FontWeight.w800,
+            letterSpacing: -0.2,
             color: textColor,
           ),
           titleMedium: themed.titleMedium?.copyWith(
@@ -102,13 +233,14 @@ abstract final class AppTheme {
       surfaceContainerLow: AssetraPalette.background,
       surfaceContainer: AssetraPalette.surfaceWarm,
       surfaceContainerHigh: AssetraPalette.mint,
-      onSurfaceVariant: const Color(0xFF476053),
+      onSurfaceVariant: AssetraPalette.onSurfaceMutedLight,
       outline: AssetraPalette.sageMuted,
       outlineVariant: AssetraPalette.sageBorder,
     );
 
     return _assemble(
       scheme: scheme,
+      brandExt: AssetraColors.light,
       scaffoldBg: AssetraPalette.background,
       cardBg: AssetraPalette.surfaceWhite,
       cardBorder: AssetraPalette.sageBorder,
@@ -125,7 +257,7 @@ abstract final class AppTheme {
     );
 
     final scheme = base.copyWith(
-      primary: const Color(0xFF6DD3A4),
+      primary: AssetraPalette.darkPrimaryMint,
       onPrimary: AssetraPalette.forestDeep,
       primaryContainer: AssetraPalette.forestRich,
       onPrimaryContainer: AssetraPalette.mint,
@@ -135,32 +267,34 @@ abstract final class AppTheme {
       onSecondaryContainer: AssetraPalette.ivory,
       tertiary: AssetraPalette.goldBright,
       onTertiary: AssetraPalette.forestDeep,
-      tertiaryContainer: const Color(0xFF3E3416),
+      tertiaryContainer: AssetraPalette.darkGoldContainer,
       onTertiaryContainer: AssetraPalette.goldSoft,
       surface: AssetraPalette.darkCard,
       onSurface: AssetraPalette.ivory,
       surfaceContainerLowest: AssetraPalette.darkBackground,
       surfaceContainerLow: AssetraPalette.darkSurface,
       surfaceContainer: AssetraPalette.darkCard,
-      surfaceContainerHigh: const Color(0xFF204133),
-      onSurfaceVariant: const Color(0xFFB4C9BC),
+      surfaceContainerHigh: AssetraPalette.darkSurfaceHigh,
+      onSurfaceVariant: AssetraPalette.onSurfaceMutedDark,
       outline: AssetraPalette.sage,
       outlineVariant: AssetraPalette.darkBorder,
     );
 
     return _assemble(
       scheme: scheme,
+      brandExt: AssetraColors.dark,
       scaffoldBg: AssetraPalette.darkBackground,
       cardBg: AssetraPalette.darkCard,
       cardBorder: AssetraPalette.darkBorder,
       navBg: AssetraPalette.darkSurface,
-      navIndicator: const Color(0xFF224938),
+      navIndicator: AssetraPalette.darkNavIndicator,
       isDark: true,
     );
   }
 
   static ThemeData _assemble({
     required ColorScheme scheme,
+    required AssetraColors brandExt,
     required Color scaffoldBg,
     required Color cardBg,
     required Color cardBorder,
@@ -176,43 +310,63 @@ abstract final class AppTheme {
       colorScheme: scheme,
       scaffoldBackgroundColor: scaffoldBg,
       textTheme: textTheme,
+      extensions: [brandExt],
       appBarTheme: AppBarTheme(
         elevation: 0,
         scrolledUnderElevation: 0,
         backgroundColor: Colors.transparent,
         foregroundColor: scheme.onSurface,
         centerTitle: false,
+        titleTextStyle: textTheme.titleLarge,
       ),
       cardTheme: CardThemeData(
         elevation: 0,
         color: cardBg,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: AppRadius.lgBorder,
           side: BorderSide(color: cardBorder, width: 1),
+        ),
+      ),
+      dividerTheme: DividerThemeData(
+        color: cardBorder,
+        thickness: 1,
+        space: AppSpacing.xl,
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: cardBg,
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.xlBorder),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: cardBg,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.sheet)),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: isDark ? AssetraPalette.darkSurface : AssetraPalette.ivory,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: 15,
+        ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: AppRadius.mdBorder,
           borderSide: BorderSide(color: cardBorder),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: AppRadius.mdBorder,
           borderSide: BorderSide(color: cardBorder),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: AppRadius.mdBorder,
           borderSide: BorderSide(
             color: isDark ? AssetraPalette.goldBright : AssetraPalette.forestPrimary,
             width: 1.8,
           ),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: AppRadius.mdBorder,
           borderSide: BorderSide(color: scheme.error, width: 1.4),
         ),
       ),
@@ -221,8 +375,8 @@ abstract final class AppTheme {
           backgroundColor: isDark ? AssetraPalette.goldBright : AssetraPalette.forestPrimary,
           foregroundColor: isDark ? AssetraPalette.forestDeep : AssetraPalette.surfaceWhite,
           minimumSize: const Size(0, 50),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl, vertical: 14),
+          shape: RoundedRectangleBorder(borderRadius: AppRadius.mdBorder),
           textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
         ),
       ),
@@ -230,9 +384,9 @@ abstract final class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: scheme.onSurface,
           minimumSize: const Size(0, 48),
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: AppSpacing.md),
           side: BorderSide(color: cardBorder, width: 1.2),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(borderRadius: AppRadius.mdBorder),
           textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
         ),
       ),
@@ -286,7 +440,7 @@ abstract final class AppTheme {
           color: AssetraPalette.surfaceWhite,
           fontWeight: FontWeight.w600,
         ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.mdBorder),
       ),
     );
   }

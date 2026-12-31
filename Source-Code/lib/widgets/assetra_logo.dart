@@ -201,7 +201,7 @@ class AssetraLogoPainter extends CustomPainter {
         colors: [
           AssetraPalette.goldBright,
           AssetraPalette.gold,
-          Color(0xFF9E7B16),
+          AssetraPalette.goldDeep,
         ],
       ).createShader(Rect.fromLTWH(0, 0, w, h));
     canvas.drawPath(pinPath, pinBorder);
@@ -298,7 +298,7 @@ class AssetraLogoPainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.bottomLeft,
           end: Alignment.topRight,
-          colors: [AssetraPalette.forestMid, Color(0xFF478968)],
+          colors: [AssetraPalette.forestMid, AssetraPalette.leafLight],
         ).createShader(Rect.fromLTWH(w * 0.52, h * 0.16, w * 0.36, h * 0.30)),
     );
 

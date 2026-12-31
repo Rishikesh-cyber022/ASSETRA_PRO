@@ -1,19 +1,51 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:rainwater_calculator/app.dart';
+import 'package:rainwater_calculator/core/theme/app_spacing.dart';
+import 'package:rainwater_calculator/core/theme/app_theme.dart';
 import 'package:rainwater_calculator/features/assets/domain/entities/community_asset.dart';
 import 'package:rainwater_calculator/features/assets/presentation/screens/asset_form_screen.dart';
 import 'package:rainwater_calculator/features/auth/domain/entities/app_user.dart';
 import 'package:rainwater_calculator/features/dashboard/presentation/screens/community_hub_screen.dart';
+import 'package:rainwater_calculator/features/dashboard/presentation/screens/main_dashboard_screen.dart';
 import 'package:rainwater_calculator/utils/harvest_calculator.dart';
 import 'package:rainwater_calculator/widgets/assetra_app_header.dart';
 import 'package:rainwater_calculator/widgets/assetra_logo.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  GoogleFonts.config.allowRuntimeFetching = false;
+
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+  });
+
+  testWidgets('Design system exposes constant Forest Green, Ivory, Gold, and spacing tokens',
+      (tester) async {
+    final lightTheme = AppTheme.light;
+    final darkTheme = AppTheme.dark;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: lightTheme,
+        darkTheme: darkTheme,
+        home: const Scaffold(body: SizedBox()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(lightTheme.colorScheme.primary, AssetraPalette.forestPrimary);
+    expect(lightTheme.scaffoldBackgroundColor, AssetraPalette.background);
+    expect(lightTheme.extension<AssetraColors>(), AssetraColors.light);
+    expect(darkTheme.scaffoldBackgroundColor, AssetraPalette.darkBackground);
+    expect(darkTheme.extension<AssetraColors>(), AssetraColors.dark);
+
+    final lightCardShape = lightTheme.cardTheme.shape as RoundedRectangleBorder;
+    expect(lightCardShape.borderRadius, AppRadius.lgBorder);
+    expect(AppSpacing.screenPadding.left, AppSpacing.xl);
   });
 
   test('HarvestCalculator computes expected rainwater yield and tank size', () {
@@ -78,7 +110,6 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pumpAndSettle();
 
-    // First run routes to Onboarding before Login.
     expect(find.text('Catalog Every Shared Local Asset'), findsOneWidget);
     await tester.tap(find.text('Skip'));
     await tester.pumpAndSettle();
@@ -97,14 +128,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Verify form validation.
     await tester.ensureVisible(find.text('Sign In to Assetra'));
     await tester.tap(find.text('Sign In to Assetra'));
     await tester.pumpAndSettle();
     expect(find.text('Enter a valid email address'), findsOneWidget);
     expect(find.text('Password must be at least 6 characters'), findsOneWidget);
 
-    // Quick Admin preview creates an authenticated Admin session.
     await tester.ensureVisible(find.text('Admin'));
     await tester.tap(find.text('Admin'));
     await tester.pumpAndSettle();
@@ -113,7 +142,14 @@ void main() {
     expect(find.byType(AssetraAppHeader), findsOneWidget);
     expect(find.text('Registered Assets'), findsOneWidget);
 
-    // Navigate to Assets tab -> Register new Asset -> Verify search & filter.
+    // Toggle theme via AssetraAppHeader and verify switch between light & dark.
+    final toggleBtn = find.byIcon(Icons.dark_mode_rounded);
+    expect(toggleBtn, findsOneWidget);
+    await tester.tap(toggleBtn);
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.light_mode_rounded), findsOneWidget);
+
+    // Navigate to Assets tab -> Register new Asset -> Verify listing.
     await tester.tap(
       find.descendant(of: find.byType(NavigationBar), matching: find.text('Assets')),
     );
@@ -172,7 +208,7 @@ void main() {
 
     expect(find.text('Solar Charging Kiosk'), findsOneWidget);
 
-    // Navigate to Community Hub -> Learning & Estimator.
+    // Navigate to Community Hub -> Admin visible -> Learning & Estimator.
     await tester.tap(
       find.descendant(
         of: find.byType(NavigationBar),
@@ -210,8 +246,13 @@ void main() {
     expect(find.text('ESTIMATED ANNUAL RAINWATER POTENTIAL'), findsOneWidget);
   });
 
-  testWidgets('Community Needs and Reports render accurate zero-state metrics',
+  testWidgets('Phone viewport renders cleanly with Community Needs submission',
       (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(
       const AssetraApp(
         initialLocation: '/home',
@@ -220,7 +261,57 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Open Reports from Quick Actions.
+    expect(find.byType(AssetraAppHeader), findsOneWidget);
+
+    // Scroll dashboard to Submit Need quick action and open Community Needs.
+    final dashScrollable = find
+        .descendant(
+          of: find.byType(MainDashboardScreen),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.text('Submit Need'),
+      200,
+      scrollable: dashScrollable,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Submit Need'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Community Needs'), findsAtLeastNWidgets(1));
+    await tester.tap(find.text('New Need'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Request Title'),
+      'Fix Park Water Tap',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Location / Landmark'),
+      'West Gate',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Details & Impact'),
+      'Tap valve dripping continuously after storms.',
+    );
+    final submitBtn = find.widgetWithText(FilledButton, 'Submit Request').last;
+    await tester.ensureVisible(submitBtn);
+    await tester.tap(submitBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Fix Park Water Tap'), findsOneWidget);
+  });
+
+  testWidgets('Reports render accurate live database totals', (tester) async {
+    await tester.pumpWidget(
+      const AssetraApp(
+        initialLocation: '/home',
+        listenConnectivity: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+
     await tester.scrollUntilVisible(
       find.text('Reports'),
       200,

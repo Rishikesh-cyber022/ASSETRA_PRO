@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/section_header.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../../../../widgets/animated_entrance.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -123,6 +125,7 @@ class _VolunteersScreenState extends ConsumerState<VolunteersScreen> {
                                   .contains(availability)
                               ? availability
                               : 'Weekends',
+                          isExpanded: true,
                           decoration: const InputDecoration(
                             labelText: 'Preferred Schedule',
                             prefixIcon: Icon(Icons.schedule_rounded),
@@ -202,45 +205,31 @@ class _VolunteersScreenState extends ConsumerState<VolunteersScreen> {
       appBar: widget.header == null ? AppBar(title: const Text('Volunteers')) : null,
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 88),
+          padding: AppSpacing.screenWithFabPadding,
           children: [
             if (widget.header != null) ...[
               widget.header!,
-              const SizedBox(height: 16),
+              AppSpacing.vLg,
             ],
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Volunteer Directory',
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      Text(
-                        '${volunteers.where((v) => v.isAvailableNow).length} active helpers ready',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
+            AssetraSectionHeader(
+              title: 'Volunteer Directory',
+              subtitle:
+                  '${volunteers.where((v) => v.isAvailableNow).length} active helpers ready',
+              trailing: FilledButton.icon(
+                onPressed: _openRegisterVolunteerDialog,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
                 ),
-                FilledButton.icon(
-                  onPressed: _openRegisterVolunteerDialog,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 44),
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                  ),
-                  icon: const Icon(
-                    Icons.person_add_rounded,
-                    size: 18,
-                    color: AssetraPalette.goldBright,
-                  ),
-                  label: const Text('Enroll'),
+                icon: const Icon(
+                  Icons.person_add_rounded,
+                  size: 18,
+                  color: AssetraPalette.goldBright,
                 ),
-              ],
+                label: const Text('Enroll'),
+              ),
             ),
-            const SizedBox(height: 12),
+            AppSpacing.vMd,
             TextField(
               controller: _searchController,
               onChanged: (_) => setState(() {}),

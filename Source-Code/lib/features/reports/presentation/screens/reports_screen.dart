@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/section_header.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../../../activities/presentation/providers/activity_provider.dart';
 import '../../../assets/domain/entities/community_asset.dart';
@@ -46,21 +48,23 @@ class ReportsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Reports & Analytics')),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
+          padding: AppSpacing.screenPadding,
           children: [
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(18),
+                padding: AppSpacing.cardPadding,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
                         const Icon(Icons.insights_rounded, color: AssetraPalette.gold),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Live Database Totals',
-                          style: Theme.of(context).textTheme.titleMedium,
+                        AppSpacing.hSm,
+                        Expanded(
+                          child: AssetraSectionHeader(
+                            title: 'Live Database Totals',
+                            subtitle: 'Calculated directly from local & synced records',
+                          ),
                         ),
                       ],
                     ),

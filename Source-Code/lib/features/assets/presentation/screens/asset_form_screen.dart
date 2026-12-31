@@ -246,6 +246,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
                       const SizedBox(height: 12),
                       DropdownButtonFormField<AssetCategory>(
                         initialValue: _category,
+                        isExpanded: true,
                         decoration: const InputDecoration(
                           labelText: 'Category',
                           prefixIcon: Icon(Icons.category_outlined),
@@ -345,6 +346,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
                       const SizedBox(height: 14),
                       DropdownButtonFormField<AssetCondition>(
                         initialValue: _condition,
+                        isExpanded: true,
                         decoration: const InputDecoration(
                           labelText: 'Condition',
                           prefixIcon: Icon(Icons.verified_outlined),
@@ -359,6 +361,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
                       const SizedBox(height: 12),
                       DropdownButtonFormField<AssetAvailability>(
                         initialValue: _availability,
+                        isExpanded: true,
                         decoration: const InputDecoration(
                           labelText: 'Availability Status',
                           prefixIcon: Icon(Icons.event_available_rounded),

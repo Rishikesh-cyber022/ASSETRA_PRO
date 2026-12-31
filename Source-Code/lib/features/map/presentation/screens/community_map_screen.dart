@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../../../../services/core_providers.dart';
@@ -84,9 +85,14 @@ class _CommunityMapScreenState extends ConsumerState<CommunityMapScreen> {
           const SizedBox(height: 10),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xl,
+                0,
+                AppSpacing.xl,
+                AppSpacing.lg,
+              ),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(26),
+                borderRadius: AppRadius.xlBorder,
                 child: Stack(
                   children: [
                     Container(

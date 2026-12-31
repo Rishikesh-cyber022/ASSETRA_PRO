@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/section_header.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../../../../models/calculation_entry.dart';
 import '../../../../utils/harvest_calculator.dart';
@@ -75,22 +77,18 @@ class _LearningCenterScreenState extends ConsumerState<LearningCenterScreen> {
           : null,
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
+          padding: AppSpacing.screenPadding,
           children: [
             if (widget.header != null) ...[
               widget.header!,
-              const SizedBox(height: 16),
+              AppSpacing.vLg,
             ],
-            Text(
-              'Learning & Guidance Centre',
-              style: Theme.of(context).textTheme.titleLarge,
+            const AssetraSectionHeader(
+              title: 'Learning & Guidance Centre',
+              subtitle:
+                  'Community playbooks, water harvesting tips, and eco-asset estimator',
             ),
-            const SizedBox(height: 4),
-            Text(
-              'Community playbooks, water harvesting tips, and eco-asset estimator',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: 14),
+            AppSpacing.vMd,
             SegmentedButton<int>(
               segments: const [
                 ButtonSegment(

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../services/core_providers.dart';
 import '../../../../widgets/animated_entrance.dart';
@@ -93,16 +94,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           Container(
             height: 235,
             decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  AssetraPalette.forestDeep,
-                  AssetraPalette.forestPrimary,
-                  AssetraPalette.forestRich,
-                ],
+              gradient: AssetraGradients.hero,
+              borderRadius: BorderRadius.vertical(
+                bottom: Radius.circular(AppRadius.headerBottom),
               ),
-              borderRadius: BorderRadius.vertical(bottom: Radius.circular(36)),
             ),
           ),
           SafeArea(

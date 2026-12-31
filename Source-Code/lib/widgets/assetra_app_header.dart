@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/theme/app_spacing.dart';
 import '../core/theme/app_theme.dart';
 import 'assetra_logo.dart';
 
@@ -36,34 +37,32 @@ class AssetraAppHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final borderColor = isDark ? AssetraPalette.darkBorder : AssetraPalette.sageBorder;
-    final cardBg = isDark ? AssetraPalette.darkCard : AssetraPalette.surfaceWhite;
+    final brand = context.assetraColors;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: 10,
+      ),
       decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: borderColor),
-        boxShadow: [
-          BoxShadow(
-            color: AssetraPalette.forestDeep.withValues(alpha: isDark ? 0.22 : 0.04),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        color: brand.cardSurface,
+        borderRadius: AppRadius.lgBorder,
+        border: Border.all(color: brand.cardBorder),
+        boxShadow: AssetraShadows.softCard(isDark: brand.isDark),
       ),
       child: Row(
         children: [
-          const AssetraLogo(size: 38),
+          const AssetraLogo(size: 36),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Row(
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: 2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
                       'Assetra',
@@ -72,29 +71,25 @@ class AssetraAppHeader extends StatelessWidget {
                             letterSpacing: -0.2,
                           ),
                     ),
-                    const SizedBox(width: 7),
-                    Flexible(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? AssetraPalette.gold.withValues(alpha: 0.22)
-                              : AssetraPalette.goldSoft,
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: AssetraPalette.gold.withValues(alpha: 0.45),
-                          ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.sm,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: brand.goldContainer,
+                        borderRadius: AppRadius.pillBorder,
+                        border: Border.all(
+                          color: AssetraPalette.gold.withValues(alpha: 0.45),
                         ),
-                        child: Text(
-                          sectionTitle,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                fontWeight: FontWeight.w800,
-                                color: isDark
-                                    ? AssetraPalette.goldBright
-                                    : AssetraPalette.forestDeep,
-                              ),
-                        ),
+                      ),
+                      child: Text(
+                        sectionTitle,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: brand.onGoldContainer,
+                            ),
                       ),
                     ),
                   ],
@@ -105,16 +100,16 @@ class AssetraAppHeader extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
+                        color: brand.mutedText,
                       ),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 6),
+          AppSpacing.hXs,
           InkWell(
             onTap: onTapSync,
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: AppRadius.pillBorder,
             child: Tooltip(
               message: isOnline
                   ? (pendingSyncCount > 0
@@ -122,12 +117,17 @@ class AssetraAppHeader extends StatelessWidget {
                       : 'Online · Local cache synced')
                   : 'Offline mode · $pendingSyncCount queued',
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm,
+                  vertical: AppSpacing.xs,
+                ),
                 decoration: BoxDecoration(
                   color: isOnline
-                      ? (isDark ? AssetraPalette.darkSurface : AssetraPalette.mint)
+                      ? (brand.isDark
+                          ? AssetraPalette.darkSurface
+                          : AssetraPalette.mint)
                       : AssetraPalette.warningAmber.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: AppRadius.pillBorder,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -140,21 +140,17 @@ class AssetraAppHeader extends StatelessWidget {
                           : Icons.cloud_off_rounded,
                       size: 15,
                       color: isOnline
-                          ? (isDark
-                              ? const Color(0xFF6DD3A4)
-                              : AssetraPalette.forestPrimary)
+                          ? brand.accentGreen
                           : AssetraPalette.warningAmber,
                     ),
                     if (pendingSyncCount > 0) ...[
-                      const SizedBox(width: 4),
+                      const SizedBox(width: AppSpacing.xxs),
                       Text(
                         '$pendingSyncCount',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
-                          color: isDark
-                              ? AssetraPalette.goldBright
-                              : AssetraPalette.forestDeep,
+                          color: brand.onGoldContainer,
                         ),
                       ),
                     ],
@@ -166,7 +162,7 @@ class AssetraAppHeader extends StatelessWidget {
           IconButton(
             tooltip: 'Notifications',
             onPressed: onOpenNotifications,
-            padding: const EdgeInsets.all(6),
+            padding: const EdgeInsets.all(AppSpacing.xs),
             constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
             icon: Badge(
               isLabelVisible: unreadNotifications > 0,
@@ -179,7 +175,7 @@ class AssetraAppHeader extends StatelessWidget {
           IconButton(
             tooltip: isDark ? 'Switch to Light mode' : 'Switch to Dark mode',
             onPressed: onToggleTheme,
-            padding: const EdgeInsets.all(6),
+            padding: const EdgeInsets.all(AppSpacing.xs),
             constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
             icon: Icon(
               isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
@@ -189,12 +185,18 @@ class AssetraAppHeader extends StatelessWidget {
           const SizedBox(width: 2),
           InkWell(
             onTap: onOpenProfile,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: AppRadius.mdBorder,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 7,
+              ),
               decoration: BoxDecoration(
                 color: AssetraPalette.forestPrimary,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: AppRadius.mdBorder,
+                border: Border.all(
+                  color: AssetraPalette.gold.withValues(alpha: 0.35),
+                ),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -204,7 +206,7 @@ class AssetraAppHeader extends StatelessWidget {
                     size: 16,
                     color: AssetraPalette.goldBright,
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: AppSpacing.xxs),
                   Text(
                     roleLabel,
                     style: const TextStyle(
