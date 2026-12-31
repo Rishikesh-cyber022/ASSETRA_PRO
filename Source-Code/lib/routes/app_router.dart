@@ -75,9 +75,14 @@ GoRouter createAppRouter({
         pageBuilder: (_, state) =>
             _smoothAuthPage(state, const ForgotPasswordScreen()),
       ),
-      StatefulShellRoute.indexedStack(
+      StatefulShellRoute(
         builder: (context, state, navigationShell) =>
             MainShellScreen(navigationShell: navigationShell),
+        navigatorContainerBuilder: (context, navigationShell, children) =>
+            _AnimatedShellBranchContainer(
+          currentIndex: navigationShell.currentIndex,
+          children: children,
+        ),
         branches: [
           StatefulShellBranch(
             routes: [
@@ -100,15 +105,6 @@ GoRouter createAppRouter({
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/map',
-                builder: (context, _) =>
-                    CommunityMapScreen(header: shellHeaderOf(context)),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
                 path: '/community',
                 builder: (context, _) =>
                     CommunityHubScreen(header: shellHeaderOf(context)),
@@ -118,8 +114,18 @@ GoRouter createAppRouter({
           StatefulShellBranch(
             routes: [
               GoRoute(
+                path: '/activities',
+                builder: (context, _) =>
+                    ActivitiesScreen(header: shellHeaderOf(context)),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
                 path: '/profile',
-                builder: (_, _) => const ProfileScreen(),
+                builder: (context, _) =>
+                    ProfileScreen(header: shellHeaderOf(context)),
               ),
             ],
           ),
@@ -144,12 +150,12 @@ GoRouter createAppRouter({
         builder: (_, _) => const NeedsScreen(),
       ),
       GoRoute(
-        path: '/volunteers',
-        builder: (_, _) => const VolunteersScreen(),
+        path: '/map',
+        builder: (_, _) => const CommunityMapScreen(),
       ),
       GoRoute(
-        path: '/activities',
-        builder: (_, _) => const ActivitiesScreen(),
+        path: '/volunteers',
+        builder: (_, _) => const VolunteersScreen(),
       ),
       GoRoute(
         path: '/learning',
@@ -172,4 +178,129 @@ GoRouter createAppRouter({
       ),
     ],
   );
+}
+
+/// Preserves stateful bottom-navigation branch Navigators while applying a
+/// smooth fade and subtle directional slide between active sections.
+class _AnimatedShellBranchContainer extends StatefulWidget {
+  const _AnimatedShellBranchContainer({
+    required this.currentIndex,
+    required this.children,
+  });
+
+  final int currentIndex;
+  final List<Widget> children;
+
+  @override
+  State<_AnimatedShellBranchContainer> createState() =>
+      _AnimatedShellBranchContainerState();
+}
+
+class _AnimatedShellBranchContainerState
+    extends State<_AnimatedShellBranchContainer>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late int _previousIndex;
+  int _direction = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    _previousIndex = widget.currentIndex;
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 240),
+      value: 1.0,
+    );
+    _controller.addStatusListener((status) {
+      if (status == AnimationStatus.completed && mounted) {
+        setState(() => _previousIndex = widget.currentIndex);
+      }
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant _AnimatedShellBranchContainer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.currentIndex != oldWidget.currentIndex) {
+      _previousIndex = oldWidget.currentIndex;
+      _direction = widget.currentIndex > oldWidget.currentIndex ? 1 : -1;
+      _controller.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final t = Curves.easeOutCubic.transform(_controller.value);
+        final transitioning =
+            _controller.isAnimating && _previousIndex != widget.currentIndex;
+
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            for (var i = 0; i < widget.children.length; i++)
+              _buildBranch(
+                index: i,
+                child: widget.children[i],
+                t: t,
+                transitioning: transitioning,
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildBranch({
+    required int index,
+    required Widget child,
+    required double t,
+    required bool transitioning,
+  }) {
+    final isCurrent = index == widget.currentIndex;
+    final isOutgoing = transitioning && index == _previousIndex;
+    final isVisible = isCurrent || isOutgoing;
+
+    final double opacity;
+    final Offset offset;
+    if (!transitioning) {
+      opacity = isCurrent ? 1.0 : 0.0;
+      offset = Offset.zero;
+    } else if (isCurrent) {
+      opacity = t;
+      offset = Offset(_direction * 0.035 * (1.0 - t), 0);
+    } else if (isOutgoing) {
+      opacity = 1.0 - t;
+      offset = Offset(-_direction * 0.02 * t, 0);
+    } else {
+      opacity = 0.0;
+      offset = Offset.zero;
+    }
+
+    return Offstage(
+      offstage: !isVisible,
+      child: TickerMode(
+        enabled: isCurrent,
+        child: IgnorePointer(
+          ignoring: !isCurrent,
+          child: FractionalTranslation(
+            translation: offset,
+            child: Opacity(
+              opacity: opacity.clamp(0.0, 1.0),
+              child: child,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

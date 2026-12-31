@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -7,11 +9,16 @@ import 'package:rainwater_calculator/app.dart';
 import 'package:rainwater_calculator/core/theme/app_spacing.dart';
 import 'package:rainwater_calculator/core/theme/app_theme.dart';
 import 'package:rainwater_calculator/core/utils/auth_validators.dart';
+import 'package:rainwater_calculator/features/activities/domain/entities/community_activity.dart';
 import 'package:rainwater_calculator/features/assets/domain/entities/community_asset.dart';
 import 'package:rainwater_calculator/features/assets/presentation/screens/asset_form_screen.dart';
 import 'package:rainwater_calculator/features/auth/domain/entities/app_user.dart';
 import 'package:rainwater_calculator/features/dashboard/presentation/screens/community_hub_screen.dart';
 import 'package:rainwater_calculator/features/dashboard/presentation/screens/main_dashboard_screen.dart';
+import 'package:rainwater_calculator/features/dashboard/presentation/widgets/dashboard_widgets.dart';
+import 'package:rainwater_calculator/features/needs/domain/entities/community_need.dart';
+import 'package:rainwater_calculator/features/notifications/domain/entities/app_notification.dart';
+import 'package:rainwater_calculator/features/volunteers/domain/entities/volunteer_profile.dart';
 import 'package:rainwater_calculator/utils/harvest_calculator.dart';
 import 'package:rainwater_calculator/widgets/assetra_app_header.dart';
 import 'package:rainwater_calculator/widgets/assetra_logo.dart';
@@ -273,8 +280,13 @@ void main() {
         .first;
     await tester.scrollUntilVisible(
       find.text('Submit Need'),
-      200,
+      120,
       scrollable: dashScrollable,
+    );
+    await tester.pumpAndSettle();
+    await Scrollable.ensureVisible(
+      tester.element(find.text('Submit Need')),
+      alignment: 0.5,
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Submit Need'));
@@ -315,8 +327,13 @@ void main() {
 
     await tester.scrollUntilVisible(
       find.text('Reports'),
-      200,
+      120,
       scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await Scrollable.ensureVisible(
+      tester.element(find.text('Reports')),
+      alignment: 0.5,
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Reports'));
@@ -516,5 +533,255 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Access Community Asset Register'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Dashboard renders summary cards, quick actions, recent activities, and community updates from real database data',
+      (tester) async {
+    final now = DateTime(2026, 12, 31, 14, 0);
+    final seededUser = AppUser(
+      id: 'user_1',
+      name: 'Meera Iyer',
+      email: 'meera@assetra.org',
+      role: UserRole.volunteer,
+      neighborhood: 'Ward 3 · Cedar Park',
+      createdAt: now,
+    );
+    final seededAsset = CommunityAsset(
+      id: 'asset_real_1',
+      name: 'Cedar Park Cistern',
+      category: AssetCategory.waterAndSanitation,
+      description: '15,000L community rainwater reservoir',
+      locationName: 'Cedar Park Gate',
+      latitude: 11.018,
+      longitude: 76.956,
+      condition: AssetCondition.excellent,
+      availability: AssetAvailability.available,
+      ownerId: 'user_1',
+      ownerName: 'Meera Iyer',
+      updatedAt: now,
+    );
+    final seededNeed = CommunityNeed(
+      id: 'need_real_1',
+      title: 'Replace Filter Mesh',
+      category: 'Water & Drainage',
+      description: 'First-flush mesh screen needs cleaning before rains.',
+      locationName: 'Cedar Park Gate',
+      priority: NeedPriority.high,
+      status: NeedStatus.open,
+      requesterId: 'user_2',
+      requesterName: 'Arun',
+      createdAt: now.subtract(const Duration(hours: 2)),
+    );
+    const seededVolunteer = VolunteerProfile(
+      id: 'vol_1',
+      userId: 'user_1',
+      name: 'Meera Iyer',
+      skills: ['Water Audit'],
+      availability: 'Weekends',
+      neighborhood: 'Ward 3',
+      contactInfo: 'meera@assetra.org',
+      isAvailableNow: true,
+      activitiesCompleted: 2,
+    );
+    final seededActivity = CommunityActivity(
+      id: 'act_real_1',
+      title: 'Rain Tank Inspection Drive',
+      category: 'Water Audit',
+      description: 'Inspect filter mesh and overflow trench.',
+      locationName: 'Cedar Park Gate',
+      scheduledAt: now.add(const Duration(days: 1)),
+      organizerId: 'user_2',
+      organizerName: 'Arun',
+      participantIds: const ['user_2'],
+      participantNames: const ['Arun'],
+    );
+    final seededNotification = AppNotification(
+      id: 'notif_real_1',
+      title: 'Cistern Verified Available',
+      body: 'Cedar Park Cistern passed monthly quality check.',
+      type: NotificationType.asset,
+      createdAt: now.subtract(const Duration(minutes: 30)),
+      targetRoute: '/assets/asset_real_1',
+    );
+
+    SharedPreferences.setMockInitialValues({
+      'assetra_current_user_v2': jsonEncode(seededUser.toMap()),
+      'assetra_community_assets_v1': jsonEncode([seededAsset.toMap()]),
+      'assetra_community_needs_v1': jsonEncode([seededNeed.toMap()]),
+      'assetra_volunteers_v1': jsonEncode([seededVolunteer.toMap()]),
+      'assetra_community_activities_v1': jsonEncode([seededActivity.toMap()]),
+      'assetra_notifications_v1': jsonEncode([seededNotification.toMap()]),
+    });
+
+    await tester.pumpWidget(
+      const AssetraApp(
+        initialLocation: '/home',
+        listenConnectivity: false,
+      ),
+    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+
+    // Hero greeting & real readiness ratio from seeded DB.
+    expect(find.text('Hello, Meera Iyer'), findsOneWidget);
+    expect(find.text('1 of 1 available'), findsOneWidget);
+
+    // Real summary counts (scroll slightly to reveal both KPI rows on 800x600).
+    expect(find.text('Registered Assets'), findsOneWidget);
+    expect(find.text('1 open requests'), findsOneWidget);
+
+    final dashScroll = find
+        .descendant(
+          of: find.byType(MainDashboardScreen),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+
+    await tester.scrollUntilVisible(
+      find.text('1 available now'),
+      120,
+      scrollable: dashScroll,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('1 available now'), findsOneWidget);
+
+    // Scroll through Quick Actions, Recent Activities, and Community Updates.
+    await tester.scrollUntilVisible(
+      find.text('Recent Activities'),
+      140,
+      scrollable: dashScroll,
+    );
+    await Scrollable.ensureVisible(
+      tester.element(find.text('Recent Activities')),
+      alignment: 0.5,
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(
+        of: find.byType(DashboardActivityTile),
+        matching: find.text('Rain Tank Inspection Drive'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('1 joined'), findsAtLeastNWidgets(1));
+
+    // Join the activity directly from the dashboard card and verify real update.
+    await Scrollable.ensureVisible(
+      tester.element(find.text('Join')),
+      alignment: 0.5,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Join'));
+    await tester.pumpAndSettle();
+    expect(find.text('Joined'), findsOneWidget);
+    expect(find.text('2 joined'), findsAtLeastNWidgets(1));
+
+    await tester.scrollUntilVisible(
+      find.text('Community Updates'),
+      140,
+      scrollable: dashScroll,
+    );
+    await Scrollable.ensureVisible(
+      tester.element(find.text('Community Updates')),
+      alignment: 0.5,
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(
+        of: find.byType(DashboardUpdateTile),
+        matching: find.text('Cistern Verified Available'),
+      ),
+      findsOneWidget,
+    );
+    await tester.scrollUntilVisible(
+      find.text('Replace Filter Mesh'),
+      120,
+      scrollable: dashScroll,
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(DashboardUpdateTile),
+        matching: find.text('Replace Filter Mesh'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets(
+      'Bottom navigation displays Home, Assets, Community, Activities, and Profile with smooth transitions',
+      (tester) async {
+    final now = DateTime(2026, 12, 31, 14, 0);
+    final seededUser = AppUser(
+      id: 'user_nav_1',
+      name: 'Riya Sen',
+      email: 'riya@assetra.org',
+      role: UserRole.resident,
+      createdAt: now,
+    );
+    final upcomingActivity = CommunityActivity(
+      id: 'act_nav_1',
+      title: 'Solar Pump Check',
+      category: 'Maintenance Drive',
+      description: 'Inspect inverter and community solar batteries.',
+      locationName: 'South Courtyard',
+      scheduledAt: now.add(const Duration(days: 2)),
+      organizerId: 'user_nav_1',
+      organizerName: 'Riya Sen',
+      participantIds: const ['user_nav_1'],
+      participantNames: const ['Riya Sen'],
+    );
+
+    SharedPreferences.setMockInitialValues({
+      'assetra_current_user_v2': jsonEncode(seededUser.toMap()),
+      'assetra_community_activities_v1': jsonEncode([upcomingActivity.toMap()]),
+    });
+
+    await tester.pumpWidget(
+      const AssetraApp(
+        initialLocation: '/home',
+        listenConnectivity: false,
+      ),
+    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+
+    final navBar = find.byType(NavigationBar);
+    expect(navBar, findsOneWidget);
+
+    for (final label in ['Home', 'Assets', 'Community', 'Activities', 'Profile']) {
+      expect(find.descendant(of: navBar, matching: find.text(label)), findsOneWidget);
+    }
+
+    // Modern icons for all 5 tabs plus upcoming activity badge.
+    expect(find.byIcon(Icons.home_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.inventory_2_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.groups_2_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.event_available_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.account_circle_outlined), findsOneWidget);
+
+    // Switch to Community tab (includes preserved Community Map route).
+    await tester.tap(find.descendant(of: navBar, matching: find.text('Community')));
+    await tester.pump(const Duration(milliseconds: 120));
+    await tester.pumpAndSettle();
+    expect(find.text('Community Services'), findsOneWidget);
+    expect(find.text('Community Map'), findsOneWidget);
+
+    // Switch to Activities tab with smooth transition & verify header + data.
+    await tester.tap(find.descendant(of: navBar, matching: find.text('Activities')));
+    await tester.pump(const Duration(milliseconds: 120));
+    await tester.pumpAndSettle();
+    expect(find.text('Community Activity Tracker'), findsOneWidget);
+    expect(find.text('Solar Pump Check'), findsOneWidget);
+
+    // Switch to Profile tab and verify consistent AssetraAppHeader + Profile content.
+    await tester.tap(find.descendant(of: navBar, matching: find.text('Profile')));
+    await tester.pump(const Duration(milliseconds: 120));
+    await tester.pumpAndSettle();
+    expect(find.byType(AssetraAppHeader), findsOneWidget);
+    expect(find.text('Profile & Settings'), findsOneWidget);
   });
 }

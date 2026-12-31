@@ -73,12 +73,12 @@ class _AssetraBootstrapState extends ConsumerState<_AssetraBootstrap> {
 
   Future<void> _bootstrapServices() async {
     await ref.read(firebaseServiceProvider).initializeSafely();
-    await ref.read(themeModeProvider.notifier).initialize();
-    await ref
-        .read(connectivitySyncProvider.notifier)
-        .initialize(listenToPlatform: widget.listenConnectivity);
-    await ref.read(authControllerProvider.notifier).initialize();
     await Future.wait([
+      ref.read(themeModeProvider.notifier).initialize(),
+      ref
+          .read(connectivitySyncProvider.notifier)
+          .initialize(listenToPlatform: widget.listenConnectivity),
+      ref.read(authControllerProvider.notifier).initialize(),
       ref.read(notificationControllerProvider.notifier).initialize(),
       ref.read(assetControllerProvider.notifier).initialize(),
       ref.read(needControllerProvider.notifier).initialize(),

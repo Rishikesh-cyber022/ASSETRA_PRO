@@ -7,6 +7,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../../../widgets/animated_entrance.dart';
 import '../../../activities/presentation/providers/activity_provider.dart';
+import '../../../assets/presentation/providers/asset_provider.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../needs/presentation/providers/need_provider.dart';
 import '../../../notifications/presentation/providers/notification_provider.dart';
@@ -22,6 +23,7 @@ class CommunityHubScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authControllerProvider).user;
+    final assetsCount = ref.watch(assetControllerProvider).assets.length;
     final needsCount = ref.watch(needControllerProvider).length;
     final volunteersCount = ref.watch(volunteerControllerProvider).length;
     final activitiesCount = ref.watch(activityControllerProvider).length;
@@ -37,6 +39,13 @@ class CommunityHubScreen extends ConsumerWidget {
         route: '/needs',
       ),
       _HubTileData(
+        icon: Icons.map_rounded,
+        title: 'Community Map',
+        subtitle: '$assetsCount geotagged resources',
+        color: AssetraPalette.forestPrimary,
+        route: '/map',
+      ),
+      _HubTileData(
         icon: Icons.volunteer_activism_rounded,
         title: 'Volunteer Directory',
         subtitle: '$volunteersCount enrolled members',
@@ -49,6 +58,7 @@ class CommunityHubScreen extends ConsumerWidget {
         subtitle: '$activitiesCount community events',
         color: AssetraPalette.forestMid,
         route: '/activities',
+        useGo: true,
       ),
       const _HubTileData(
         icon: Icons.menu_book_rounded,
@@ -97,6 +107,7 @@ class CommunityHubScreen extends ConsumerWidget {
           for (var i = 0; i < tiles.length; i++) ...[
             AnimatedEntrance(
               delay: Duration(milliseconds: 35 * i),
+              offsetY: 0,
               child: Container(
                 decoration: BoxDecoration(
                   color: brand.cardSurface,
@@ -130,7 +141,9 @@ class CommunityHubScreen extends ConsumerWidget {
                       Icons.chevron_right_rounded,
                       color: brand.mutedText,
                     ),
-                    onTap: () => context.push(tiles[i].route),
+                    onTap: () => tiles[i].useGo
+                        ? context.go(tiles[i].route)
+                        : context.push(tiles[i].route),
                   ),
                 ),
               ),
@@ -150,6 +163,7 @@ class _HubTileData {
     required this.subtitle,
     required this.color,
     required this.route,
+    this.useGo = false,
   });
 
   final IconData icon;
@@ -157,4 +171,5 @@ class _HubTileData {
   final String subtitle;
   final Color color;
   final String route;
+  final bool useGo;
 }

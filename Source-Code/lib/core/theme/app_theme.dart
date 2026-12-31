@@ -411,8 +411,9 @@ abstract final class AppTheme {
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: navBg,
         indicatorColor: navIndicator,
+        indicatorShape: RoundedRectangleBorder(borderRadius: AppRadius.mdBorder),
         elevation: 0,
-        height: 74,
+        height: 72,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(

@@ -7,6 +7,7 @@ import '../../../../services/core_providers.dart';
 import '../../../../widgets/assetra_app_header.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../notifications/presentation/providers/notification_provider.dart';
+import '../widgets/assetra_bottom_nav_bar.dart';
 
 /// Persistent Material 3 navigation shell hosting the 5 primary community tabs
 /// with the shared AssetraAppHeader containing the Assetra logo.
@@ -22,8 +23,8 @@ class MainShellScreen extends ConsumerWidget {
     return switch (index) {
       0 => ('Home', 'Community overview & quick actions'),
       1 => ('Assets', 'Community asset register'),
-      2 => ('Map', 'Geotagged local resources'),
-      3 => ('Community', 'Needs, volunteers, learning & reports'),
+      2 => ('Community', 'Needs, map, volunteers, learning & reports'),
+      3 => ('Activities', 'Neighborhood drives & event tracking'),
       _ => ('Profile', 'Role permissions & offline sync'),
     };
   }
@@ -105,49 +106,11 @@ class MainShellScreen extends ConsumerWidget {
           ),
         ],
       ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(
-              color: isDark
-                  ? AssetraPalette.darkBorder
-                  : AssetraPalette.sageBorder,
-            ),
-          ),
-        ),
-        child: NavigationBar(
-          selectedIndex: navigationShell.currentIndex,
-          onDestinationSelected: (idx) => navigationShell.goBranch(
-            idx,
-            initialLocation: idx == navigationShell.currentIndex,
-          ),
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home_rounded),
-              label: 'Home',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.inventory_2_outlined),
-              selectedIcon: Icon(Icons.inventory_2_rounded),
-              label: 'Assets',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.map_outlined),
-              selectedIcon: Icon(Icons.map_rounded),
-              label: 'Map',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.grid_view_outlined),
-              selectedIcon: Icon(Icons.grid_view_rounded),
-              label: 'Community',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.person_outline_rounded),
-              selectedIcon: Icon(Icons.person_rounded),
-              label: 'Profile',
-            ),
-          ],
+      bottomNavigationBar: AssetraBottomNavBar(
+        currentIndex: navigationShell.currentIndex,
+        onDestinationSelected: (idx) => navigationShell.goBranch(
+          idx,
+          initialLocation: idx == navigationShell.currentIndex,
         ),
       ),
     );

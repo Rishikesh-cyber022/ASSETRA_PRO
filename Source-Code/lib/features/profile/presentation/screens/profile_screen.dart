@@ -17,7 +17,9 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 /// User profile screen with editable member fields, avatar upload,
 /// role permissions overview, offline sync controls, and sign out.
 class ProfileScreen extends ConsumerStatefulWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({super.key, this.header});
+
+  final Widget? header;
 
   @override
   ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
@@ -131,6 +133,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         child: ListView(
           padding: AppSpacing.screenPadding,
           children: [
+            if (widget.header != null) ...[
+              widget.header!,
+              AppSpacing.vLg,
+            ],
             const AssetraSectionHeader(
               title: 'Profile & Settings',
               subtitle: 'Manage role profile, appearance, and offline sync',

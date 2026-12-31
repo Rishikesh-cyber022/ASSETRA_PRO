@@ -141,8 +141,20 @@ class NotificationsScreen extends ConsumerWidget {
                     ),
                     onTap: () {
                       controller.markAsRead(item.id);
-                      if (item.targetRoute != null) {
-                        context.push(item.targetRoute!);
+                      final route = item.targetRoute;
+                      if (route != null) {
+                        const shellRoutes = {
+                          '/home',
+                          '/assets',
+                          '/community',
+                          '/activities',
+                          '/profile',
+                        };
+                        if (shellRoutes.contains(route)) {
+                          context.go(route);
+                        } else {
+                          context.push(route);
+                        }
                       }
                     },
                   ),

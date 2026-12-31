@@ -158,7 +158,7 @@ class AssetDetailScreen extends ConsumerWidget {
                           ),
                         ),
                         TextButton(
-                          onPressed: () => context.go('/map'),
+                          onPressed: () => context.push('/map'),
                           child: const Text('View Map'),
                         ),
                       ],

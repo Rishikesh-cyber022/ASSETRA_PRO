@@ -248,7 +248,7 @@ class _VolunteersScreenState extends ConsumerState<VolunteersScreen> {
                 ),
                 const Spacer(),
                 TextButton.icon(
-                  onPressed: () => context.push('/activities'),
+                  onPressed: () => context.go('/activities'),
                   icon: const Icon(Icons.event_rounded, size: 18),
                   label: const Text('View Drives'),
                 ),
@@ -344,7 +344,7 @@ class _VolunteersScreenState extends ConsumerState<VolunteersScreen> {
                                 ),
                               ),
                               TextButton(
-                                onPressed: () => context.push('/activities'),
+                                onPressed: () => context.go('/activities'),
                                 child: const Text('Join Activity'),
                               ),
                             ],

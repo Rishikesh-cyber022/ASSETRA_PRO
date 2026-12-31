@@ -40,8 +40,12 @@ class _CommunityMapScreenState extends ConsumerState<CommunityMapScreen> {
         ? LatLng(filtered.first.latitude, filtered.first.longitude)
         : const LatLng(AppConstants.defaultLatitude, AppConstants.defaultLongitude);
 
-    return SafeArea(
-      child: Column(
+    return Scaffold(
+      appBar: widget.header == null
+          ? AppBar(title: const Text('Community Map'))
+          : null,
+      body: SafeArea(
+        child: Column(
         children: [
           if (widget.header != null)
             Padding(
@@ -283,6 +287,7 @@ class _CommunityMapScreenState extends ConsumerState<CommunityMapScreen> {
           ),
         ],
       ),
+    ),
     );
   }
 }
