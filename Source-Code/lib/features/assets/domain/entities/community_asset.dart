@@ -111,6 +111,21 @@ class CommunityAsset {
   final String ownerName;
   final DateTime updatedAt;
 
+  /// Concatenated lowercase text index used by multi-token asset search.
+  String get searchIndex =>
+      '$name $description $locationName ${category.label} ${condition.label} ${availability.label} $ownerName'
+          .toLowerCase();
+
+  /// Returns true when every whitespace-separated lowercase token matches [searchIndex].
+  bool matchesSearchTokens(List<String> tokens) {
+    if (tokens.isEmpty) return true;
+    final haystack = searchIndex;
+    for (final token in tokens) {
+      if (!haystack.contains(token)) return false;
+    }
+    return true;
+  }
+
   CommunityAsset copyWith({
     String? name,
     AssetCategory? category,

@@ -89,20 +89,7 @@ class AssetState {
       if (conditionFilter != null && asset.condition != conditionFilter) {
         return false;
       }
-      if (tokens.isNotEmpty) {
-        final index = [
-          asset.name,
-          asset.description,
-          asset.locationName,
-          asset.category.label,
-          asset.condition.label,
-          asset.availability.label,
-          asset.ownerName,
-        ].join(' ').toLowerCase();
-        for (final token in tokens) {
-          if (!index.contains(token)) return false;
-        }
-      }
+      if (!asset.matchesSearchTokens(tokens)) return false;
       return true;
     }).toList();
 
