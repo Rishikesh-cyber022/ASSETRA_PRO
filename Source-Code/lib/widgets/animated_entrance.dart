@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-/// Smooth fade and upward slide entrance animation for cards and sections.
+/// Smooth fade and upward slide entrance animation for cards and sections
+/// that honors platform reduced-motion settings and skips translation when
+/// `offsetY` is zero.
 class AnimatedEntrance extends StatefulWidget {
   const AnimatedEntrance({
     super.key,
@@ -27,6 +29,7 @@ class _AnimatedEntranceState extends State<AnimatedEntrance>
   late final Animation<double> _opacity;
   late final Animation<Offset> _slide;
   Timer? _delayTimer;
+  bool _started = false;
 
   @override
   void initState() {
@@ -38,7 +41,19 @@ class _AnimatedEntranceState extends State<AnimatedEntrance>
       begin: Offset(0, widget.offsetY),
       end: Offset.zero,
     ).animate(curved);
+  }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _delayTimer?.cancel();
+      _controller.value = 1.0;
+      _started = true;
+      return;
+    }
+    if (_started) return;
+    _started = true;
     if (widget.delay == Duration.zero) {
       _controller.forward();
     } else {
@@ -60,12 +75,13 @@ class _AnimatedEntranceState extends State<AnimatedEntrance>
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
-        return Opacity(
-          opacity: _opacity.value,
-          child: Transform.translate(
-            offset: _slide.value,
-            child: child,
-          ),
+        final faded = Opacity(opacity: _opacity.value, child: child);
+        if (widget.offsetY == 0 || _controller.isCompleted) {
+          return faded;
+        }
+        return Transform.translate(
+          offset: _slide.value,
+          child: faded,
         );
       },
       child: widget.child,
