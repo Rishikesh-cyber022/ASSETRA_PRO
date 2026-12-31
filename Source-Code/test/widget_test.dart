@@ -505,13 +505,14 @@ void main() {
       'ForestGold7!',
     );
 
+    final confirmResetBtn = find.widgetWithText(FilledButton, 'Confirm New Password');
     await tester.scrollUntilVisible(
-      find.text('Confirm New Password'),
+      confirmResetBtn,
       200,
       scrollable: fpScroll,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Confirm New Password'));
+    await tester.tap(confirmResetBtn);
     await tester.pumpAndSettle();
 
     expect(find.text('Access Community Asset Register'), findsOneWidget);

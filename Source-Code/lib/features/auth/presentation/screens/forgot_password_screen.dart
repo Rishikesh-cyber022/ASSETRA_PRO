@@ -316,11 +316,13 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                           color: AssetraPalette.gold,
                         ),
                         AppSpacing.hSm,
-                        Text(
-                          'Firebase Configuration Status',
-                          style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w800,
-                              ),
+                        Expanded(
+                          child: Text(
+                            'Firebase Configuration Status',
+                            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                          ),
                         ),
                       ],
                     ),

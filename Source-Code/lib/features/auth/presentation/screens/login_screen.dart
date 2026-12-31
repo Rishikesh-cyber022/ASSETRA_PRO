@@ -265,8 +265,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   label: const Text('Continue as Guest'),
                 ),
                 AppSpacing.vMd,
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
                       'New to Assetra?',
