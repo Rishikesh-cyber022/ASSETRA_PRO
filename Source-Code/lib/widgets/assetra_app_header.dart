@@ -123,9 +123,7 @@ class AssetraAppHeader extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: isOnline
-                      ? (brand.isDark
-                          ? AssetraPalette.darkSurface
-                          : AssetraPalette.mint)
+                      ? brand.mintContainer
                       : AssetraPalette.warningAmber.withValues(alpha: 0.16),
                   borderRadius: AppRadius.pillBorder,
                 ),
@@ -166,7 +164,9 @@ class AssetraAppHeader extends StatelessWidget {
             constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
             icon: Badge(
               isLabelVisible: unreadNotifications > 0,
-              label: Text('$unreadNotifications'),
+              label: Text(
+                unreadNotifications > 99 ? '99+' : '$unreadNotifications',
+              ),
               backgroundColor: AssetraPalette.gold,
               textColor: AssetraPalette.forestDeep,
               child: const Icon(Icons.notifications_outlined, size: 21),
@@ -183,39 +183,47 @@ class AssetraAppHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 2),
-          InkWell(
-            onTap: onOpenProfile,
-            borderRadius: AppRadius.mdBorder,
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 7,
-              ),
-              decoration: BoxDecoration(
-                color: AssetraPalette.forestPrimary,
-                borderRadius: AppRadius.mdBorder,
-                border: Border.all(
-                  color: AssetraPalette.gold.withValues(alpha: 0.35),
+          Tooltip(
+            message: 'Open profile & sync settings ($roleLabel)',
+            child: InkWell(
+              onTap: onOpenProfile,
+              borderRadius: AppRadius.mdBorder,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 9,
+                  vertical: 7,
                 ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.person_rounded,
-                    size: 16,
-                    color: AssetraPalette.goldBright,
+                decoration: BoxDecoration(
+                  color: AssetraPalette.forestPrimary,
+                  borderRadius: AppRadius.mdBorder,
+                  border: Border.all(
+                    color: AssetraPalette.gold.withValues(alpha: 0.35),
                   ),
-                  const SizedBox(width: AppSpacing.xxs),
-                  Text(
-                    roleLabel,
-                    style: const TextStyle(
-                      color: AssetraPalette.surfaceWhite,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 11.5,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.person_rounded,
+                      size: 16,
+                      color: AssetraPalette.goldBright,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: AppSpacing.xxs),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 74),
+                      child: Text(
+                        roleLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AssetraPalette.surfaceWhite,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
