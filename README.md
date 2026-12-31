@@ -29,10 +29,11 @@ Assetra is an offline-first, mobile-first Community Asset Register and resource 
 - **Splash & Onboarding Experience:** Animated brand splash screen followed by a 4-slide feature onboarding walkthrough.
 - **Authentication & Role-Based Access:** Email/password Login, Registration, Forgot/Reset Password, and Guest/Demo access with **Resident**, **Volunteer**, and **Admin** roles.
 - **Editable Profiles & Avatars:** Member profile management with neighborhood, skills, availability, image upload, theme selector, and role badge.
-- **Main Dashboard:** Live database counts (no fabricated statistics), quick actions, and recent community updates.
-- **Community Asset Register (CRUD + Search & Filter):** Register, edit, inspect, and delete assets with photo upload, location coordinates, condition grading, availability management, search bar, multi-filter sheet, and sorting.
-- **Interactive Community Map:** `flutter_map` geospatial view displaying geotagged assets with category filters, pin selection sheets, and offline-resilient fallback.
-- **Community Needs Module:** Resident request submission with categories, priority levels (`Low`, `Medium`, `High`, `Urgent`), and status tracking (`Open`, `In Progress`, `Resolved`).
+- **Main Dashboard:** Live database counts (no fabricated statistics), quick actions, recent activities toggles, and chronological community updates.
+- **5-Tab Animated Bottom Navigation:** Smooth animated switching across **Home**, **Assets**, **Community**, **Activities**, and **Profile** with live badge indicators.
+- **Community Asset Register (CRUD + Search & Filter):** Modern asset cards with photos/category icons, location coordinates, availability badges, fast multi-token search bar, inline/modal multi-filter controls, and sorting.
+- **Interactive Community Map:** `flutter_map` geospatial view displaying category-themed markers, search & availability filtering, recenter bounds fitting, pin selection sheets, and offline-resilient fallback.
+- **Community Needs Module:** Priority-ranked resident request submission, 3-step visual status tracking (`Open`, `In Progress`, `Resolved`), summary counters, and modern request cards.
 - **Volunteer Management & Activity Tracker:** Searchable volunteer directory (skills, schedule, availability, contact details) and community event tracker with participation toggles.
 - **Learning & Guidance Centre + Rainwater Estimator:** Searchable guides plus the preserved Rainwater Catchment & Tank Size Estimator with saved calculation history.
 - **Notification Centre & FCM Readiness:** In-app notification feed triggered by asset, request, and activity updates, wired for Firebase Cloud Messaging.
@@ -65,7 +66,7 @@ Assetra is an offline-first, mobile-first Community Asset Register and resource 
 
 ## 7. Technical Flow
 1. **Bootstrap (`lib/app.dart`)**: Initializes `FirebaseService` safely (falling back cleanly to offline-first local mode if Firebase config files are not yet supplied), restores theme preference, initializes `ConnectivitySyncController`, and loads cached/cloud state across Auth, Assets, Needs, Volunteers, Activities, Notifications, and Calculator History.
-2. **Routing (`lib/routes/app_router.dart`)**: `SplashScreen` routes automatically to `OnboardingScreen` (first run), `LoginScreen`, or the 5-tab `MainShellScreen` (`Home`, `Assets`, `Map`, `Community`, `Profile`) via `StatefulShellRoute.indexedStack`.
+2. **Routing (`lib/routes/app_router.dart`)**: `SplashScreen` routes automatically to `OnboardingScreen` (first run), `LoginScreen`, or the 5-tab `MainShellScreen` (`Home`, `Assets`, `Community`, `Activities`, `Profile`) via `StatefulShellRoute` with smooth branch transitions, while pushed routes handle `/map`, `/needs`, `/volunteers`, `/learning`, `/notifications`, `/reports`, `/admin`, and asset forms/details.
 3. **Offline-First Sync (`lib/services/connectivity_sync_service.dart`)**: Every create/update/delete writes immediately to local `SharedPreferences` cache and enqueues a `SyncOperation`. When online and Firebase is configured, operations flush to Cloud Firestore automatically or via manual sync.
 
 ---
@@ -79,17 +80,19 @@ Source-Code/lib/
 ├── core/
 │   ├── constants/app_constants.dart
 │   ├── errors/app_failure.dart
+│   ├── theme/app_spacing.dart
 │   ├── theme/app_theme.dart
-│   └── widgets/status_badge.dart
+│   ├── utils/auth_validators.dart
+│   └── widgets/section_header.dart, status_badge.dart
 ├── features/
 │   ├── activities/        # Community event tracker (domain, providers, screens)
 │   ├── admin/             # Role-restricted Admin Control Centre
-│   ├── assets/            # Community Asset Register CRUD, search, filter, detail
+│   ├── assets/            # Community Asset Register CRUD, search, filter, cards, detail, validators
 │   ├── auth/              # Auth domain, Firebase/local repository, Login/Register/Recovery
-│   ├── dashboard/         # Main Dashboard, Community Hub, and Shell scaffold
+│   ├── dashboard/         # Main Dashboard, Community Hub, Animated Bottom Nav & Shell scaffold
 │   ├── learning/          # Searchable Learning Centre + preserved Rainwater Estimator
 │   ├── map/               # Interactive geospatial Community Map
-│   ├── needs/             # Community Needs submission & status tracking
+│   ├── needs/             # Community Needs submission, 3-step status tracking & request cards
 │   ├── notifications/     # Notification Centre & FCM integration
 │   ├── profile/           # Editable profile, avatar picker, theme & sync controls
 │   ├── reports/           # Live database charts & analytics
