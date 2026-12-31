@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
 
-/// Custom vector Assetra emblem combining a location pin, letter 'A', and leaf
-/// in Forest Green and Gold.
+/// Custom vector Assetra emblem uniting a sculpted monogram 'A', a geospatial
+/// location pin crest, and a sweeping botanical leaf in Forest Green and Gold.
 class AssetraLogo extends StatelessWidget {
   const AssetraLogo({
     super.key,
@@ -120,61 +120,76 @@ class AssetraLogoPainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
 
-    // 1. Optional golden locator pulse ring below the pin tip.
-    if (showGroundRing) {
-      final ringPaint = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = w * 0.028
-        ..color = AssetraPalette.goldBright.withValues(alpha: 0.55);
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset(w * 0.50, h * 0.90),
-          width: w * 0.44,
-          height: h * 0.11,
-        ),
-        ringPaint,
-      );
-    }
+    const goldHighlight = Color(0xFFF6E39C);
+    const emeraldBright = Color(0xFF439A72);
 
-    // 2. Location pin outer teardrop path.
+    // 1. Sculpted geospatial location pin crest path + drop shadow first so
+    // ground ripples render crisply around the tip.
     final pinPath = Path()
-      ..moveTo(w * 0.50, h * 0.90)
+      ..moveTo(w * 0.50, h * 0.89)
       ..cubicTo(
-        w * 0.32,
-        h * 0.72,
-        w * 0.17,
-        h * 0.55,
-        w * 0.17,
-        h * 0.38,
+        w * 0.30,
+        h * 0.70,
+        w * 0.155,
+        h * 0.54,
+        w * 0.155,
+        h * 0.375,
       )
       ..arcToPoint(
-        Offset(w * 0.83, h * 0.38),
-        radius: Radius.circular(w * 0.33),
+        Offset(w * 0.845, h * 0.375),
+        radius: Radius.circular(w * 0.345),
         clockwise: true,
       )
       ..cubicTo(
-        w * 0.83,
-        h * 0.55,
-        w * 0.68,
-        h * 0.72,
+        w * 0.845,
+        h * 0.54,
+        w * 0.70,
+        h * 0.70,
         w * 0.50,
-        h * 0.90,
+        h * 0.89,
       )
       ..close();
 
-    // Subtle soft shadow behind the pin.
     canvas.drawShadow(
       pinPath,
-      AssetraPalette.forestDeep.withValues(alpha: onDarkBackground ? 0.55 : 0.28),
-      w * 0.04,
+      AssetraPalette.forestDeep.withValues(alpha: onDarkBackground ? 0.55 : 0.26),
+      w * 0.045,
       false,
     );
 
-    // Rich forest green fill for the location pin.
+    // 2. Optional concentric golden locator ripples below the pin tip.
+    if (showGroundRing) {
+      final outerRipple = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w * 0.016
+        ..color = AssetraPalette.goldBright.withValues(alpha: 0.34);
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(w * 0.50, h * 0.90),
+          width: w * 0.58,
+          height: h * 0.145,
+        ),
+        outerRipple,
+      );
+
+      final innerRipple = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w * 0.024
+        ..color = AssetraPalette.goldBright.withValues(alpha: 0.74);
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(w * 0.50, h * 0.90),
+          width: w * 0.36,
+          height: h * 0.088,
+        ),
+        innerRipple,
+      );
+    }
+
     final pinFill = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
+      ..shader = const RadialGradient(
+        center: Alignment(-0.22, -0.30),
+        radius: 0.95,
         colors: [
           AssetraPalette.forestMid,
           AssetraPalette.forestPrimary,
@@ -183,22 +198,47 @@ class AssetraLogoPainter extends CustomPainter {
       ).createShader(Rect.fromLTWH(0, 0, w, h));
     canvas.drawPath(pinPath, pinFill);
 
-    // Inner subtle circular crest accent inside the pin head.
-    final innerRingPaint = Paint()
+    // Inner compass crest ring + subtle cardinal ticks inside the pin head.
+    final crestCenter = Offset(w * 0.50, h * 0.38);
+    final crestRadius = w * 0.275;
+    final crestPaint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = w * 0.018
-      ..color = AssetraPalette.gold.withValues(alpha: 0.28);
-    canvas.drawCircle(Offset(w * 0.50, h * 0.38), w * 0.255, innerRingPaint);
+      ..strokeWidth = w * 0.015
+      ..color = AssetraPalette.goldBright.withValues(alpha: 0.30);
+    canvas.drawCircle(crestCenter, crestRadius, crestPaint);
 
-    // Metallic gold outer border on the location pin.
+    final tickPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * 0.016
+      ..strokeCap = StrokeCap.round
+      ..color = AssetraPalette.goldBright.withValues(alpha: 0.50);
+    // North, West, South micro compass markers
+    canvas.drawLine(
+      Offset(w * 0.50, h * 0.115),
+      Offset(w * 0.50, h * 0.145),
+      tickPaint,
+    );
+    canvas.drawLine(
+      Offset(w * 0.215, h * 0.38),
+      Offset(w * 0.245, h * 0.38),
+      tickPaint,
+    );
+    canvas.drawLine(
+      Offset(w * 0.50, h * 0.625),
+      Offset(w * 0.50, h * 0.655),
+      tickPaint,
+    );
+
+    // Beveled metallic gold outer pin rim.
     final pinBorder = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = w * 0.042
+      ..strokeWidth = w * 0.044
       ..strokeJoin = StrokeJoin.round
       ..shader = const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
         colors: [
+          goldHighlight,
           AssetraPalette.goldBright,
           AssetraPalette.gold,
           AssetraPalette.goldDeep,
@@ -206,138 +246,181 @@ class AssetraLogoPainter extends CustomPainter {
       ).createShader(Rect.fromLTWH(0, 0, w, h));
     canvas.drawPath(pinPath, pinBorder);
 
-    // 3. Architectural letter 'A' centered inside the pin head.
+    // 3. Architectural polygon monogram 'A' centered cleanly in the pin crest.
     final aShader = const LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
       colors: [
+        goldHighlight,
         AssetraPalette.goldBright,
         AssetraPalette.gold,
       ],
-    ).createShader(Rect.fromLTWH(w * 0.28, h * 0.16, w * 0.44, h * 0.46));
+    ).createShader(Rect.fromLTWH(w * 0.28, h * 0.17, w * 0.44, h * 0.45));
 
-    final aStrokePaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w * 0.074
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
-      ..shader = aShader;
-
-    final aFramePath = Path()
-      ..moveTo(w * 0.34, h * 0.58)
-      ..lineTo(w * 0.50, h * 0.19)
-      ..lineTo(w * 0.66, h * 0.58);
-    canvas.drawPath(aFramePath, aStrokePaint);
-
-    // Curved botanical crossbar of the 'A' leading cleanly into the leaf stem.
-    final crossbarPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w * 0.056
-      ..strokeCap = StrokeCap.round
-      ..shader = aShader;
-    final crossbarPath = Path()
-      ..moveTo(w * 0.37, h * 0.46)
-      ..quadraticBezierTo(w * 0.47, h * 0.43, w * 0.56, h * 0.45);
-    canvas.drawPath(crossbarPath, crossbarPaint);
-
-    // Golden apex jewel dot above the 'A' peak.
-    canvas.drawCircle(
-      Offset(w * 0.50, h * 0.19),
-      w * 0.036,
-      Paint()..color = AssetraPalette.goldBright,
-    );
-
-    // 4. Organic botanical leaf sprouting cleanly from the 'A' crossbar across the right shoulder.
-    final leafOrigin = Offset(w * 0.53, h * 0.44);
-    final leafTip = Offset(w * 0.87, h * 0.17);
-
-    final leafTopHalf = Path()
-      ..moveTo(leafOrigin.dx, leafOrigin.dy)
-      ..cubicTo(
-        w * 0.58,
-        h * 0.28,
-        w * 0.72,
-        h * 0.18,
-        leafTip.dx,
-        leafTip.dy,
-      )
-      ..cubicTo(
-        w * 0.75,
-        h * 0.29,
-        w * 0.64,
-        h * 0.38,
-        leafOrigin.dx,
-        leafOrigin.dy,
-      )
+    final aPolygon = Path()
+      // Outer left foot
+      ..moveTo(w * 0.315, h * 0.575)
+      ..quadraticBezierTo(w * 0.305, h * 0.595, w * 0.335, h * 0.595)
+      // Inner left foot
+      ..lineTo(w * 0.378, h * 0.595)
+      ..quadraticBezierTo(w * 0.398, h * 0.595, w * 0.405, h * 0.572)
+      // Up inner left slope to inner arch
+      ..lineTo(w * 0.494, h * 0.312)
+      ..quadraticBezierTo(w * 0.50, h * 0.296, w * 0.506, h * 0.312)
+      // Down inner right slope
+      ..lineTo(w * 0.595, h * 0.572)
+      ..quadraticBezierTo(w * 0.602, h * 0.595, w * 0.622, h * 0.595)
+      // Outer right foot
+      ..lineTo(w * 0.665, h * 0.595)
+      ..quadraticBezierTo(w * 0.695, h * 0.595, w * 0.685, h * 0.575)
+      // Outer right slope up to sculpted apex
+      ..lineTo(w * 0.532, h * 0.195)
+      ..quadraticBezierTo(w * 0.50, h * 0.162, w * 0.468, h * 0.195)
       ..close();
 
-    final leafBottomHalf = Path()
-      ..moveTo(leafOrigin.dx, leafOrigin.dy)
-      ..cubicTo(
-        w * 0.64,
-        h * 0.38,
-        w * 0.75,
-        h * 0.29,
-        leafTip.dx,
-        leafTip.dy,
-      )
-      ..cubicTo(
-        w * 0.83,
-        h * 0.35,
-        w * 0.71,
-        h * 0.48,
-        leafOrigin.dx,
-        leafOrigin.dy,
-      )
-      ..close();
+    canvas.drawPath(aPolygon, Paint()..shader = aShader);
 
-    // Forest-emerald upper blade & metallic gold lower blade for sharp two-tone legibility.
+    // Subtle crisp bevel outline around 'A' for extra definition.
     canvas.drawPath(
-      leafTopHalf,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.bottomLeft,
-          end: Alignment.topRight,
-          colors: [AssetraPalette.forestMid, AssetraPalette.leafLight],
-        ).createShader(Rect.fromLTWH(w * 0.52, h * 0.16, w * 0.36, h * 0.30)),
-    );
-
-    canvas.drawPath(
-      leafBottomHalf,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.bottomLeft,
-          end: Alignment.topRight,
-          colors: [AssetraPalette.gold, AssetraPalette.goldBright],
-        ).createShader(Rect.fromLTWH(w * 0.52, h * 0.16, w * 0.36, h * 0.34)),
-    );
-
-    // Crisp gold outline around the full leaf silhouette.
-    final fullLeafOutline = Path()
-      ..moveTo(leafOrigin.dx, leafOrigin.dy)
-      ..cubicTo(w * 0.58, h * 0.28, w * 0.72, h * 0.18, leafTip.dx, leafTip.dy)
-      ..cubicTo(w * 0.83, h * 0.35, w * 0.71, h * 0.48, leafOrigin.dx, leafOrigin.dy)
-      ..close();
-    canvas.drawPath(
-      fullLeafOutline,
+      aPolygon,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = w * 0.022
+        ..strokeWidth = w * 0.010
         ..strokeJoin = StrokeJoin.round
-        ..color = AssetraPalette.goldBright,
+        ..color = goldHighlight.withValues(alpha: 0.70),
     );
 
-    // Central leaf midrib vein kept cleanly inside the blade.
-    final midribPath = Path()
-      ..moveTo(w * 0.55, h * 0.425)
-      ..quadraticBezierTo(w * 0.70, h * 0.32, w * 0.845, h * 0.195);
+    // 4. Sweeping organic crossbar stem flowing seamlessly into the leaf base.
+    final stemPath = Path()
+      ..moveTo(w * 0.375, h * 0.468)
+      ..cubicTo(
+        w * 0.455,
+        h * 0.436,
+        w * 0.525,
+        h * 0.422,
+        w * 0.585,
+        h * 0.398,
+      )
+      ..lineTo(w * 0.578, h * 0.436)
+      ..cubicTo(
+        w * 0.520,
+        h * 0.462,
+        w * 0.450,
+        h * 0.486,
+        w * 0.372,
+        h * 0.508,
+      )
+      ..close();
+    canvas.drawPath(stemPath, Paint()..shader = aShader);
+
+    // 5. Two-tone botanical leaf emerging cleanly off the sweeping stem.
+    final leafOrigin = Offset(w * 0.545, h * 0.415);
+    final leafTip = Offset(w * 0.895, h * 0.138);
+
+    final leafUpperBlade = Path()
+      ..moveTo(leafOrigin.dx, leafOrigin.dy)
+      ..cubicTo(
+        w * 0.585,
+        h * 0.252,
+        w * 0.730,
+        h * 0.148,
+        leafTip.dx,
+        leafTip.dy,
+      )
+      ..cubicTo(
+        w * 0.768,
+        h * 0.268,
+        w * 0.655,
+        h * 0.358,
+        leafOrigin.dx,
+        leafOrigin.dy,
+      )
+      ..close();
+
+    final leafLowerBlade = Path()
+      ..moveTo(leafOrigin.dx, leafOrigin.dy)
+      ..cubicTo(
+        w * 0.655,
+        h * 0.358,
+        w * 0.768,
+        h * 0.268,
+        leafTip.dx,
+        leafTip.dy,
+      )
+      ..cubicTo(
+        w * 0.848,
+        h * 0.328,
+        w * 0.728,
+        h * 0.468,
+        leafOrigin.dx,
+        leafOrigin.dy,
+      )
+      ..close();
+
+    final leafBounds = Rect.fromLTWH(w * 0.54, h * 0.13, w * 0.37, h * 0.35);
+
     canvas.drawPath(
-      midribPath,
+      leafUpperBlade,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.bottomLeft,
+          end: Alignment.topRight,
+          colors: [AssetraPalette.forestPrimary, emeraldBright],
+        ).createShader(leafBounds),
+    );
+
+    canvas.drawPath(
+      leafLowerBlade,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.bottomLeft,
+          end: Alignment.topRight,
+          colors: [AssetraPalette.gold, goldHighlight],
+        ).createShader(leafBounds),
+    );
+
+    final leafSilhouette = Path()
+      ..moveTo(leafOrigin.dx, leafOrigin.dy)
+      ..cubicTo(w * 0.585, h * 0.252, w * 0.730, h * 0.148, leafTip.dx, leafTip.dy)
+      ..cubicTo(w * 0.848, h * 0.328, w * 0.728, h * 0.468, leafOrigin.dx, leafOrigin.dy)
+      ..close();
+
+    canvas.drawPath(
+      leafSilhouette,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = w * 0.018
-        ..strokeCap = StrokeCap.round
-        ..color = AssetraPalette.forestDeep,
+        ..strokeWidth = w * 0.020
+        ..strokeJoin = StrokeJoin.round
+        ..color = goldHighlight,
+    );
+
+    // Delicate luminous gold midrib and secondary botanical veins.
+    final veinPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * 0.015
+      ..strokeCap = StrokeCap.round
+      ..color = goldHighlight.withValues(alpha: 0.92);
+
+    final midrib = Path()
+      ..moveTo(w * 0.565, h * 0.402)
+      ..quadraticBezierTo(w * 0.715, h * 0.292, w * 0.865, h * 0.165);
+    canvas.drawPath(midrib, veinPaint);
+
+    final lateralVeinPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * 0.011
+      ..strokeCap = StrokeCap.round
+      ..color = goldHighlight.withValues(alpha: 0.72);
+
+    canvas.drawLine(
+      Offset(w * 0.655, h * 0.335),
+      Offset(w * 0.665, h * 0.255),
+      lateralVeinPaint,
+    );
+    canvas.drawLine(
+      Offset(w * 0.735, h * 0.275),
+      Offset(w * 0.745, h * 0.205),
+      lateralVeinPaint,
     );
   }
 

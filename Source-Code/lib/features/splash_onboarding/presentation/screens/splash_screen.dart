@@ -10,7 +10,8 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../widgets/assetra_logo.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 
-/// Animated Assetra brand splash screen bootstrapping core services and routing.
+/// Animated Assetra brand splash screen matching the native launch theme and
+/// showcasing the sculpted Assetra monogram, location pin, and leaf emblem.
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({
     super.key,
@@ -44,7 +45,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       duration: const Duration(milliseconds: 1800),
     )..repeat(reverse: true);
 
-    _scaleAnim = Tween<double>(begin: 0.72, end: 1.0).animate(
+    _scaleAnim = Tween<double>(begin: 0.78, end: 1.0).animate(
       CurvedAnimation(parent: _introController, curve: Curves.easeOutBack),
     );
     _fadeAnim = CurvedAnimation(parent: _introController, curve: Curves.easeOut);
@@ -94,13 +95,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                   return Transform.scale(
                     scale: glowScale,
                     child: Container(
-                      width: 248,
-                      height: 248,
+                      width: 264,
+                      height: 264,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         gradient: RadialGradient(
                           colors: [
-                            AssetraPalette.gold.withValues(alpha: 0.22),
+                            AssetraPalette.gold.withValues(alpha: 0.24),
                             AssetraPalette.mint.withValues(alpha: 0.08),
                             Colors.transparent,
                           ],
@@ -112,7 +113,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
               ),
               SafeArea(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 32),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xxl + 4,
+                    vertical: AppSpacing.xxxl,
+                  ),
                   child: Column(
                     children: [
                       const Spacer(),
@@ -124,9 +128,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                             padding: const EdgeInsets.all(22),
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: AssetraPalette.forestDeep.withValues(alpha: 0.48),
+                              color: AssetraPalette.forestDeep.withValues(alpha: 0.46),
                               border: Border.all(
-                                color: AssetraPalette.gold.withValues(alpha: 0.46),
+                                color: AssetraPalette.goldBright.withValues(alpha: 0.48),
                                 width: 1.5,
                               ),
                               boxShadow: [
@@ -138,14 +142,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                               ],
                             ),
                             child: const AssetraLogo(
-                              size: 112,
+                              size: 118,
                               showGroundRing: true,
                               onDarkBackground: true,
                             ),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 28),
+                      AppSpacing.vXxl,
                       FadeTransition(
                         opacity: _fadeAnim,
                         child: Column(
@@ -155,10 +159,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                               style: Theme.of(context).textTheme.headlineLarge?.copyWith(
                                     color: AssetraPalette.ivory,
                                     fontWeight: FontWeight.w800,
-                                    letterSpacing: 4.2,
+                                    letterSpacing: 4.5,
                                   ),
                             ),
-                            const SizedBox(height: 10),
+                            AppSpacing.vSm,
                             Container(
                               width: 56,
                               height: 3,
@@ -172,7 +176,30 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 14),
+                            AppSpacing.vMd,
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.md,
+                                vertical: AppSpacing.xxs,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AssetraPalette.gold.withValues(alpha: 0.16),
+                                borderRadius: AppRadius.pillBorder,
+                                border: Border.all(
+                                  color: AssetraPalette.goldBright.withValues(alpha: 0.38),
+                                ),
+                              ),
+                              child: const Text(
+                                'COMMUNITY ASSET REGISTER',
+                                style: TextStyle(
+                                  color: AssetraPalette.goldBright,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 1.2,
+                                ),
+                              ),
+                            ),
+                            AppSpacing.vSm,
                             Text(
                               AppConstants.appTagline,
                               textAlign: TextAlign.center,
@@ -203,7 +230,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 12),
+                            AppSpacing.vMd,
                             Text(
                               'Tap anywhere to continue',
                               style: Theme.of(context).textTheme.labelSmall?.copyWith(
