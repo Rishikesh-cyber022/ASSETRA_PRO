@@ -12,6 +12,7 @@ import 'package:rainwater_calculator/core/theme/app_theme.dart';
 import 'package:rainwater_calculator/core/utils/auth_validators.dart';
 import 'package:rainwater_calculator/features/activities/domain/entities/community_activity.dart';
 import 'package:rainwater_calculator/features/assets/domain/entities/community_asset.dart';
+import 'package:rainwater_calculator/features/assets/domain/validators/asset_validators.dart';
 import 'package:rainwater_calculator/features/assets/presentation/screens/asset_form_screen.dart';
 import 'package:rainwater_calculator/features/assets/presentation/widgets/asset_card.dart';
 import 'package:rainwater_calculator/features/auth/domain/entities/app_user.dart';
@@ -21,6 +22,8 @@ import 'package:rainwater_calculator/features/dashboard/presentation/widgets/das
 import 'package:rainwater_calculator/features/needs/domain/entities/community_need.dart';
 import 'package:rainwater_calculator/features/notifications/domain/entities/app_notification.dart';
 import 'package:rainwater_calculator/features/volunteers/domain/entities/volunteer_profile.dart';
+import 'package:rainwater_calculator/services/core_providers.dart';
+import 'package:rainwater_calculator/services/image_picker_service.dart';
 import 'package:rainwater_calculator/utils/harvest_calculator.dart';
 import 'package:rainwater_calculator/widgets/assetra_app_header.dart';
 import 'package:rainwater_calculator/widgets/assetra_logo.dart';
@@ -938,4 +941,216 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Community Map'), findsOneWidget);
   });
+
+  test('AssetFormValidators validates name, description, location, coordinates, and status fields',
+      () {
+    expect(AssetFormValidators.validateName(''), isNotNull);
+    expect(AssetFormValidators.validateName('1234'), isNotNull);
+    expect(AssetFormValidators.validateName('Solar Pump'), isNull);
+
+    expect(AssetFormValidators.validateDescription('short'), isNotNull);
+    expect(
+      AssetFormValidators.validateDescription('10,000L neighborhood water tank'),
+      isNull,
+    );
+
+    expect(AssetFormValidators.validateLocationName('ab'), isNotNull);
+    expect(AssetFormValidators.validateLocationName('Ward 3 Plaza'), isNull);
+
+    expect(AssetFormValidators.validateLatitude('95.5'), isNotNull);
+    expect(AssetFormValidators.validateLatitude('11.0168'), isNull);
+
+    expect(AssetFormValidators.validateLongitude('-190'), isNotNull);
+    expect(AssetFormValidators.validateLongitude('76.9558'), isNull);
+
+    expect(AssetFormValidators.validateCategory(null), isNotNull);
+    expect(
+      AssetFormValidators.validateCategory(AssetCategory.waterAndSanitation),
+      isNull,
+    );
+    expect(AssetFormValidators.validateCondition(null), isNotNull);
+    expect(
+      AssetFormValidators.validateCondition(AssetCondition.excellent),
+      isNull,
+    );
+    expect(AssetFormValidators.validateAvailability(null), isNotNull);
+    expect(
+      AssetFormValidators.validateAvailability(AssetAvailability.reserved),
+      isNull,
+    );
+  });
+
+  testWidgets(
+      'Asset registration form validates fields, supports image upload, category, location, condition, and availability',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    late File tempImage;
+    await tester.runAsync(() async {
+      final dir = await Directory.systemTemp.createTemp('assetra_form_test_');
+      tempImage = File('${dir.path}/uploaded_tank.png');
+      const pngBytes = <int>[
+        0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D,
+        0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+        0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, 0x89, 0x00, 0x00, 0x00,
+        0x0A, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00,
+        0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00, 0x00, 0x00, 0x00, 0x49,
+        0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
+      ];
+      await tempImage.writeAsBytes(pngBytes, flush: true);
+    });
+    addTearDown(() {
+      if (tempImage.parent.existsSync()) {
+        tempImage.parent.deleteSync(recursive: true);
+      }
+    });
+
+    await tester.pumpWidget(
+      AssetraApp(
+        initialLocation: '/assets',
+        listenConnectivity: false,
+        providerOverrides: [
+          imagePickerServiceProvider.overrideWithValue(
+            _StubImagePickerService(tempImage.path),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Register'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Register Community Asset'), findsOneWidget);
+    expect(find.text('Asset Image Upload'), findsOneWidget);
+
+    // Attach an image via Gallery button and verify preview + Remove toggle appear.
+    await tester.tap(find.text('Gallery'));
+    await tester.pumpAndSettle();
+    expect(find.text('Remove'), findsOneWidget);
+    expect(find.byType(Image), findsOneWidget);
+
+    // Trigger validation errors with invalid empty/out-of-range values.
+    final formScroll = find
+        .descendant(
+          of: find.byType(AssetFormScreen),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+
+    await tester.scrollUntilVisible(
+      find.widgetWithText(TextFormField, 'Latitude'),
+      200,
+      scrollable: formScroll,
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextFormField, 'Latitude'), '120');
+
+    await tester.scrollUntilVisible(
+      find.text('Register Asset'),
+      200,
+      scrollable: formScroll,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Register Asset'));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.widgetWithText(TextFormField, 'Asset Name'),
+      -200,
+      scrollable: formScroll,
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Enter an asset name (at least 3 characters)'),
+      findsOneWidget,
+    );
+
+    // Fill valid identity, pick Water & Tanks category, and add description.
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Asset Name'),
+      'Ward 5 Filtration Tank',
+    );
+    await tester.scrollUntilVisible(
+      find.text('Water & Tanks'),
+      160,
+      scrollable: formScroll,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Water & Tanks'));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.widgetWithText(TextFormField, 'Description & Usage Notes'),
+      160,
+      scrollable: formScroll,
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Description & Usage Notes'),
+      'Shared 12,000L dual-sand filtered community tank.',
+    );
+
+    // Fix latitude via "Use Hub Coords" and enter valid location.
+    await tester.scrollUntilVisible(
+      find.widgetWithText(TextFormField, 'Location / Address / Landmark'),
+      180,
+      scrollable: formScroll,
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Location / Address / Landmark'),
+      'Lotus Garden',
+    );
+    await tester.ensureVisible(find.text('Use Hub Coords'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Use Hub Coords'));
+    await tester.pumpAndSettle();
+
+    // Select Condition (Excellent) and Availability (Reserved).
+    await tester.scrollUntilVisible(
+      find.text('Excellent'),
+      180,
+      scrollable: formScroll,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Excellent'));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Reserved'),
+      180,
+      scrollable: formScroll,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reserved'));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Register Asset'),
+      180,
+      scrollable: formScroll,
+    );
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Register Asset'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ward 5 Filtration Tank'), findsOneWidget);
+    expect(find.text('Lotus Garden'), findsOneWidget);
+    expect(find.text('Reserved'), findsOneWidget);
+    expect(find.text('Condition: Excellent'), findsOneWidget);
+  });
+}
+
+class _StubImagePickerService extends ImagePickerService {
+  _StubImagePickerService(this._path);
+
+  final String _path;
+
+  @override
+  Future<String?> pickImage({required bool fromCamera}) async => _path;
 }

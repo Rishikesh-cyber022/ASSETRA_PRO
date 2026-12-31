@@ -25,15 +25,18 @@ class AssetraApp extends StatelessWidget {
     this.initialLocation = '/splash',
     this.splashDuration = const Duration(milliseconds: 1650),
     this.listenConnectivity = true,
+    this.providerOverrides = const [],
   });
 
   final String initialLocation;
   final Duration splashDuration;
   final bool listenConnectivity;
+  final List<Override> providerOverrides;
 
   @override
   Widget build(BuildContext context) {
     return ProviderScope(
+      overrides: providerOverrides,
       child: _AssetraBootstrap(
         initialLocation: initialLocation,
         splashDuration: splashDuration,
