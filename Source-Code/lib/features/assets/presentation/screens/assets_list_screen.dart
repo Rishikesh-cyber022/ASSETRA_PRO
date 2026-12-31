@@ -11,7 +11,8 @@ import '../../domain/entities/community_asset.dart';
 import '../providers/asset_provider.dart';
 import '../widgets/asset_card.dart';
 
-/// Community Asset Register list with search, multi-criteria filtering, and sorting.
+/// Community Asset Register list with fast multi-token search, category,
+/// location, condition, and availability filters, sorting, and 1-tap clear.
 class AssetsListScreen extends ConsumerStatefulWidget {
   const AssetsListScreen({super.key, this.header});
 
@@ -28,6 +29,16 @@ class _AssetsListScreenState extends ConsumerState<AssetsListScreen> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _clearSearchOnly(AssetController controller) {
+    _searchController.clear();
+    controller.clearSearch();
+  }
+
+  void _clearAll(AssetController controller) {
+    _searchController.clear();
+    controller.clearAllFilters();
   }
 
   void _openFilterSheet(AssetState state) {
@@ -58,10 +69,7 @@ class _AssetsListScreenState extends ConsumerState<AssetsListScreen> {
                           ),
                           const Spacer(),
                           TextButton(
-                            onPressed: () {
-                              controller.clearAllFilters();
-                              _searchController.clear();
-                            },
+                            onPressed: () => _clearAll(controller),
                             child: const Text('Reset'),
                           ),
                         ],
@@ -88,6 +96,34 @@ class _AssetsListScreenState extends ConsumerState<AssetsListScreen> {
                       ),
                       const SizedBox(height: 16),
                       Text(
+                        'Category',
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          ChoiceChip(
+                            label: const Text('All'),
+                            selected: current.categoryFilter == null,
+                            showCheckmark: false,
+                            onSelected: (_) => controller.setCategoryFilter(null),
+                          ),
+                          ...AssetCategory.values.map((cat) {
+                            return ChoiceChip(
+                              label: Text(cat.label),
+                              selected: current.categoryFilter == cat,
+                              showCheckmark: false,
+                              onSelected: (_) => controller.setCategoryFilter(cat),
+                            );
+                          }),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
                         'Availability',
                         style: Theme.of(context).textTheme.labelLarge?.copyWith(
                               fontWeight: FontWeight.w700,
@@ -102,14 +138,16 @@ class _AssetsListScreenState extends ConsumerState<AssetsListScreen> {
                             label: const Text('All'),
                             selected: current.availabilityFilter == null,
                             showCheckmark: false,
-                            onSelected: (_) => controller.setAvailabilityFilter(null),
+                            onSelected: (_) =>
+                                controller.setAvailabilityFilter(null),
                           ),
                           ...AssetAvailability.values.map((av) {
                             return ChoiceChip(
                               label: Text(av.label),
                               selected: current.availabilityFilter == av,
                               showCheckmark: false,
-                              onSelected: (_) => controller.setAvailabilityFilter(av),
+                              onSelected: (_) =>
+                                  controller.setAvailabilityFilter(av),
                             );
                           }),
                         ],
@@ -137,7 +175,8 @@ class _AssetsListScreenState extends ConsumerState<AssetsListScreen> {
                               label: Text(cond.label),
                               selected: current.conditionFilter == cond,
                               showCheckmark: false,
-                              onSelected: (_) => controller.setConditionFilter(cond),
+                              onSelected: (_) =>
+                                  controller.setConditionFilter(cond),
                             );
                           }),
                         ],
@@ -193,7 +232,9 @@ class _AssetsListScreenState extends ConsumerState<AssetsListScreen> {
     final assetState = ref.watch(assetControllerProvider);
     final controller = ref.read(assetControllerProvider.notifier);
     final filtered = assetState.filteredAssets;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final brand = context.assetraColors;
+    final isDark = brand.isDark;
+    final filterCount = assetState.activeFilterCount;
 
     return SafeArea(
       child: Column(
@@ -225,50 +266,64 @@ class _AssetsListScreenState extends ConsumerState<AssetsListScreen> {
                   ),
                 ),
                 AppSpacing.vMd,
+
+                // Fast search bar + filter modal badge button.
                 Row(
                   children: [
                     Expanded(
-                      child: TextField(
-                        controller: _searchController,
-                        onChanged: controller.setSearchQuery,
-                        decoration: InputDecoration(
-                          hintText: 'Search assets, category, location...',
-                          prefixIcon: const Icon(Icons.search_rounded),
-                          suffixIcon: _searchController.text.isEmpty
-                              ? null
-                              : IconButton(
-                                  onPressed: () {
-                                    _searchController.clear();
-                                    controller.setSearchQuery('');
-                                  },
-                                  icon: const Icon(Icons.close_rounded),
-                                ),
-                        ),
+                      child: ValueListenableBuilder<TextEditingValue>(
+                        valueListenable: _searchController,
+                        builder: (context, value, _) {
+                          return TextField(
+                            controller: _searchController,
+                            textInputAction: TextInputAction.search,
+                            onChanged: controller.setSearchQuery,
+                            decoration: InputDecoration(
+                              hintText: 'Search name, location, category, status...',
+                              prefixIcon: const Icon(Icons.search_rounded),
+                              suffixIcon: value.text.isEmpty
+                                  ? null
+                                  : IconButton(
+                                      tooltip: 'Clear search',
+                                      onPressed: () => _clearSearchOnly(controller),
+                                      icon: const Icon(Icons.close_rounded),
+                                    ),
+                            ),
+                          );
+                        },
                       ),
                     ),
                     const SizedBox(width: 10),
-                    IconButton.filledTonal(
-                      tooltip: 'Filter & Sort',
-                      onPressed: () => _openFilterSheet(assetState),
-                      style: IconButton.styleFrom(
-                        minimumSize: const Size(52, 52),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+                    Badge.count(
+                      count: filterCount,
+                      isLabelVisible: filterCount > 0,
+                      backgroundColor: AssetraPalette.gold,
+                      textColor: AssetraPalette.forestDeep,
+                      child: IconButton.filledTonal(
+                        tooltip: 'Filter & Sort',
+                        onPressed: () => _openFilterSheet(assetState),
+                        style: IconButton.styleFrom(
+                          minimumSize: const Size(52, 52),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: AppRadius.mdBorder,
+                          ),
+                          backgroundColor: filterCount > 0 || assetState.hasCustomSort
+                              ? AssetraPalette.forestPrimary
+                              : (isDark
+                                  ? AssetraPalette.darkCard
+                                  : AssetraPalette.mint),
+                          foregroundColor: filterCount > 0 || assetState.hasCustomSort
+                              ? AssetraPalette.goldBright
+                              : Theme.of(context).colorScheme.onSurface,
                         ),
-                        backgroundColor: assetState.hasActiveFilters
-                            ? AssetraPalette.forestPrimary
-                            : (isDark
-                                ? AssetraPalette.darkCard
-                                : AssetraPalette.mint),
-                        foregroundColor: assetState.hasActiveFilters
-                            ? AssetraPalette.goldBright
-                            : Theme.of(context).colorScheme.onSurface,
+                        icon: const Icon(Icons.tune_rounded),
                       ),
-                      icon: const Icon(Icons.tune_rounded),
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                AppSpacing.vMd,
+
+                // Quick Category chip bar.
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
@@ -304,7 +359,146 @@ class _AssetsListScreenState extends ConsumerState<AssetsListScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
+                AppSpacing.vSm,
+
+                // Inline Sort, Location, Availability, Condition & Clear strip.
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      PopupMenuButton<AssetSortOption>(
+                        tooltip: 'Sort assets',
+                        initialValue: assetState.sortBy,
+                        onSelected: controller.setSortBy,
+                        itemBuilder: (context) => AssetSortOption.values
+                            .map(
+                              (opt) => PopupMenuItem<AssetSortOption>(
+                                value: opt,
+                                child: _MenuOptionRow(
+                                  label: opt.label,
+                                  selected: assetState.sortBy == opt,
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        child: _ToolbarMenuPill(
+                          icon: Icons.sort_rounded,
+                          label: 'Sort: ${assetState.sortBy.label}',
+                          active: assetState.hasCustomSort,
+                        ),
+                      ),
+                      AppSpacing.hSm,
+                      PopupMenuButton<_MenuChoice<AssetAvailability?>>(
+                        tooltip: 'Filter by availability',
+                        onSelected: (choice) =>
+                            controller.setAvailabilityFilter(choice.value),
+                        itemBuilder: (context) => [
+                          PopupMenuItem(
+                            value: const _MenuChoice<AssetAvailability?>(null),
+                            child: _MenuOptionRow(
+                              label: 'All Availability',
+                              selected: assetState.availabilityFilter == null,
+                            ),
+                          ),
+                          ...AssetAvailability.values.map(
+                            (av) => PopupMenuItem(
+                              value: _MenuChoice<AssetAvailability?>(av),
+                              child: _MenuOptionRow(
+                                label: av.label,
+                                selected: assetState.availabilityFilter == av,
+                              ),
+                            ),
+                          ),
+                        ],
+                        child: _ToolbarMenuPill(
+                          icon: Icons.event_available_outlined,
+                          label: assetState.availabilityFilter == null
+                              ? 'Availability'
+                              : 'Availability: ${assetState.availabilityFilter!.label}',
+                          active: assetState.availabilityFilter != null,
+                        ),
+                      ),
+                      AppSpacing.hSm,
+                      PopupMenuButton<_MenuChoice<AssetCondition?>>(
+                        tooltip: 'Filter by condition',
+                        onSelected: (choice) =>
+                            controller.setConditionFilter(choice.value),
+                        itemBuilder: (context) => [
+                          PopupMenuItem(
+                            value: const _MenuChoice<AssetCondition?>(null),
+                            child: _MenuOptionRow(
+                              label: 'All Conditions',
+                              selected: assetState.conditionFilter == null,
+                            ),
+                          ),
+                          ...AssetCondition.values.map(
+                            (cond) => PopupMenuItem(
+                              value: _MenuChoice<AssetCondition?>(cond),
+                              child: _MenuOptionRow(
+                                label: cond.label,
+                                selected: assetState.conditionFilter == cond,
+                              ),
+                            ),
+                          ),
+                        ],
+                        child: _ToolbarMenuPill(
+                          icon: Icons.verified_outlined,
+                          label: assetState.conditionFilter == null
+                              ? 'Condition'
+                              : 'Condition: ${assetState.conditionFilter!.label}',
+                          active: assetState.conditionFilter != null,
+                        ),
+                      ),
+                      if (assetState.availableLocations.isNotEmpty) ...[
+                        AppSpacing.hSm,
+                        PopupMenuButton<_MenuChoice<String>>(
+                          tooltip: 'Filter by location',
+                          onSelected: (choice) =>
+                              controller.setLocationFilter(choice.value),
+                          itemBuilder: (context) => [
+                            PopupMenuItem(
+                              value: const _MenuChoice<String>(''),
+                              child: _MenuOptionRow(
+                                label: 'All Locations',
+                                selected: assetState.locationFilter.isEmpty,
+                              ),
+                            ),
+                            ...assetState.availableLocations.map(
+                              (loc) => PopupMenuItem(
+                                value: _MenuChoice<String>(loc),
+                                child: _MenuOptionRow(
+                                  label: loc,
+                                  selected: assetState.locationFilter == loc,
+                                ),
+                              ),
+                            ),
+                          ],
+                          child: _ToolbarMenuPill(
+                            icon: Icons.location_on_outlined,
+                            label: assetState.locationFilter.isEmpty
+                                ? 'Location'
+                                : 'Location: ${assetState.locationFilter}',
+                            active: assetState.locationFilter.isNotEmpty,
+                          ),
+                        ),
+                      ],
+                      if (assetState.hasActiveFilters || assetState.hasCustomSort) ...[
+                        AppSpacing.hSm,
+                        ActionChip(
+                          avatar: const Icon(
+                            Icons.filter_alt_off_rounded,
+                            size: 16,
+                            color: AssetraPalette.gold,
+                          ),
+                          label: const Text('Clear All'),
+                          onPressed: () => _clearAll(controller),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                AppSpacing.vLg,
+
                 if (filtered.isEmpty)
                   EmptyStateCard(
                     icon: assetState.hasActiveFilters
@@ -314,16 +508,13 @@ class _AssetsListScreenState extends ConsumerState<AssetsListScreen> {
                         ? 'No matching assets found'
                         : 'No community assets registered yet',
                     message: assetState.hasActiveFilters
-                        ? 'Adjust your search or filter criteria to see registered assets.'
+                        ? 'Adjust or clear your search query and active filters to view registered assets.'
                         : 'Be the first to document a shared local hall, water tank, tool library, or green space.',
                     actionLabel: assetState.hasActiveFilters
-                        ? 'Clear Filters'
+                        ? 'Clear Search & Filters'
                         : 'Register First Asset',
                     onAction: assetState.hasActiveFilters
-                        ? () {
-                            _searchController.clear();
-                            controller.clearAllFilters();
-                          }
+                        ? () => _clearAll(controller)
                         : () => context.push('/assets/new'),
                   )
                 else
@@ -342,6 +533,96 @@ class _AssetsListScreenState extends ConsumerState<AssetsListScreen> {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Non-null wrapper so selecting "All" in a [PopupMenuButton] always triggers
+/// `onSelected` instead of being interpreted by Flutter as menu dismissal.
+class _MenuChoice<T> {
+  const _MenuChoice(this.value);
+  final T value;
+}
+
+class _MenuOptionRow extends StatelessWidget {
+  const _MenuOptionRow({
+    required this.label,
+    required this.selected,
+  });
+
+  final String label;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+            ),
+          ),
+        ),
+        if (selected)
+          Icon(
+            Icons.check_rounded,
+            size: 18,
+            color: context.assetraColors.accentGreen,
+          ),
+      ],
+    );
+  }
+}
+
+class _ToolbarMenuPill extends StatelessWidget {
+  const _ToolbarMenuPill({
+    required this.icon,
+    required this.label,
+    required this.active,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final brand = context.assetraColors;
+    final bg = active
+        ? (brand.isDark ? AssetraPalette.forestRich : AssetraPalette.mint)
+        : brand.cardSurface;
+    final fg = active
+        ? (brand.isDark ? AssetraPalette.goldBright : AssetraPalette.forestPrimary)
+        : Theme.of(context).colorScheme.onSurface;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: AppRadius.smBorder,
+        border: Border.all(
+          color: active ? brand.accentGreen : brand.cardBorder,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: fg),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+              color: fg,
+            ),
+          ),
+          const SizedBox(width: 2),
+          Icon(Icons.arrow_drop_down_rounded, size: 18, color: fg),
         ],
       ),
     );

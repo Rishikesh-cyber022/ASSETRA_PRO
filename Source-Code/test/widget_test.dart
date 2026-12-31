@@ -13,6 +13,7 @@ import 'package:rainwater_calculator/core/utils/auth_validators.dart';
 import 'package:rainwater_calculator/features/activities/domain/entities/community_activity.dart';
 import 'package:rainwater_calculator/features/assets/domain/entities/community_asset.dart';
 import 'package:rainwater_calculator/features/assets/domain/validators/asset_validators.dart';
+import 'package:rainwater_calculator/features/assets/presentation/providers/asset_provider.dart';
 import 'package:rainwater_calculator/features/assets/presentation/screens/asset_form_screen.dart';
 import 'package:rainwater_calculator/features/assets/presentation/widgets/asset_card.dart';
 import 'package:rainwater_calculator/features/auth/domain/entities/app_user.dart';
@@ -1325,6 +1326,202 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('View-only access'), findsOneWidget);
     expect(find.text('Report Need'), findsOneWidget);
+  });
+
+  test(
+      'AssetState supports multi-token search, category/location/condition/availability filters, and stable sorting',
+      () {
+    final now = DateTime(2026, 12, 31, 15, 0);
+    final items = [
+      CommunityAsset(
+        id: 'a1',
+        name: 'Zulu Rain Tank',
+        category: AssetCategory.waterAndSanitation,
+        description: 'North gate rainwater harvest cistern',
+        locationName: 'North',
+        latitude: 11.01,
+        longitude: 76.95,
+        condition: AssetCondition.fair,
+        availability: AssetAvailability.reserved,
+        ownerId: 'u1',
+        ownerName: 'Meera',
+        updatedAt: now.subtract(const Duration(hours: 3)),
+      ),
+      CommunityAsset(
+        id: 'a2',
+        name: 'Alpha Solar Microgrid',
+        category: AssetCategory.energyAndSolar,
+        description: 'Reserve power for community clinic',
+        locationName: 'North Park',
+        latitude: 11.02,
+        longitude: 76.96,
+        condition: AssetCondition.excellent,
+        availability: AssetAvailability.available,
+        ownerId: 'u2',
+        ownerName: 'Arun',
+        updatedAt: now.subtract(const Duration(hours: 1)),
+      ),
+      CommunityAsset(
+        id: 'a3',
+        name: 'Beta Tool Library',
+        category: AssetCategory.toolsAndEquipment,
+        description: 'Shared gardening tools',
+        locationName: 'East Plaza',
+        latitude: 11.03,
+        longitude: 76.97,
+        condition: AssetCondition.needsRepair,
+        availability: AssetAvailability.maintenance,
+        ownerId: 'u3',
+        ownerName: 'Kavya',
+        updatedAt: now,
+      ),
+    ];
+
+    final base = AssetState(assets: items);
+    expect(base.filteredAssets.map((a) => a.id), ['a3', 'a2', 'a1']);
+
+    // Multi-token search matches across name + location/description/category.
+    final multiToken = base.copyWith(searchQuery: 'north tank');
+    expect(multiToken.filteredAssets.map((a) => a.id), ['a1']);
+
+    // Exact location match prevents "North" from matching "North Park".
+    final exactLocation = base.copyWith(locationFilter: 'North');
+    expect(exactLocation.filteredAssets.map((a) => a.id), ['a1']);
+    expect(exactLocation.activeFilterCount, 1);
+
+    // Combined category + condition + availability filter.
+    final combined = base.copyWith(
+      categoryFilter: AssetCategory.energyAndSolar,
+      conditionFilter: AssetCondition.excellent,
+      availabilityFilter: AssetAvailability.available,
+    );
+    expect(combined.filteredAssets.map((a) => a.id), ['a2']);
+    expect(combined.activeFilterCount, 3);
+
+    // Sort options.
+    final byName = base.copyWith(sortBy: AssetSortOption.nameAsc);
+    expect(byName.filteredAssets.map((a) => a.id), ['a2', 'a3', 'a1']);
+
+    final byCond = base.copyWith(sortBy: AssetSortOption.condition);
+    expect(byCond.filteredAssets.map((a) => a.id), ['a2', 'a1', 'a3']);
+
+    final byAvail = base.copyWith(sortBy: AssetSortOption.availability);
+    expect(byAvail.filteredAssets.map((a) => a.id), ['a2', 'a1', 'a3']);
+  });
+
+  testWidgets(
+      'Assets register supports fast multi-token search, inline filters, sorting, and clear controls',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final now = DateTime(2026, 12, 31, 15, 5);
+    final seededAssets = [
+      CommunityAsset(
+        id: 'ast_1',
+        name: 'Cedar Solar Charger',
+        category: AssetCategory.energyAndSolar,
+        description: '4-port community inverter station',
+        locationName: 'Ward 1',
+        latitude: 11.01,
+        longitude: 76.95,
+        condition: AssetCondition.good,
+        availability: AssetAvailability.reserved,
+        ownerId: 'u1',
+        ownerName: 'Riya',
+        updatedAt: now.subtract(const Duration(hours: 2)),
+      ),
+      CommunityAsset(
+        id: 'ast_2',
+        name: 'Alpha Rainwater Tank',
+        category: AssetCategory.waterAndSanitation,
+        description: '10,000L drinking cistern',
+        locationName: 'Ward 2',
+        latitude: 11.02,
+        longitude: 76.96,
+        condition: AssetCondition.excellent,
+        availability: AssetAvailability.available,
+        ownerId: 'u2',
+        ownerName: 'Meera',
+        updatedAt: now.subtract(const Duration(hours: 1)),
+      ),
+      CommunityAsset(
+        id: 'ast_3',
+        name: 'Park Tool Shed',
+        category: AssetCategory.toolsAndEquipment,
+        description: 'Neighborhood garden tools',
+        locationName: 'Ward 1',
+        latitude: 11.03,
+        longitude: 76.97,
+        condition: AssetCondition.fair,
+        availability: AssetAvailability.maintenance,
+        ownerId: 'u3',
+        ownerName: 'Arun',
+        updatedAt: now,
+      ),
+    ];
+
+    SharedPreferences.setMockInitialValues({
+      'assetra_community_assets_v1':
+          jsonEncode(seededAssets.map((e) => e.toMap()).toList()),
+    });
+
+    await tester.pumpWidget(
+      const AssetraApp(
+        initialLocation: '/assets',
+        listenConnectivity: false,
+      ),
+    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('3 of 3 registered assets'), findsOneWidget);
+
+    // Fast multi-token search across name + availability ("solar reserved").
+    await tester.enterText(
+      find.byType(TextField),
+      'solar reserved',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('1 of 3 registered assets'), findsOneWidget);
+    expect(find.text('Cedar Solar Charger'), findsOneWidget);
+
+    // Clear search using suffix icon.
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
+    expect(find.text('3 of 3 registered assets'), findsOneWidget);
+
+    // Sort by Name (A-Z) inline and verify Alpha Rainwater Tank rises to first slot.
+    await tester.tap(find.text('Sort: Recently Updated'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Name (A–Z)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sort: Name (A–Z)'), findsOneWidget);
+    expect(find.text('Alpha Rainwater Tank'), findsOneWidget);
+
+    // Filter by Location ("Ward 1") and Category ("Water & Tanks") -> zero matches CTA.
+    await tester.ensureVisible(find.text('Location'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Location'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ward 1').last);
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Water & Tanks'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Water & Tanks'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('0 of 3 registered assets'), findsOneWidget);
+    expect(find.text('No matching assets found'), findsOneWidget);
+
+    // Clear all filters & sort via empty-state CTA.
+    await tester.tap(find.text('Clear Search & Filters'));
+    await tester.pumpAndSettle();
+    expect(find.text('3 of 3 registered assets'), findsOneWidget);
+    expect(find.text('Sort: Recently Updated'), findsOneWidget);
   });
 }
 

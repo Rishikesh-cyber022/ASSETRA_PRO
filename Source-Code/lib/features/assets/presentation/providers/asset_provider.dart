@@ -48,31 +48,38 @@ class AssetState {
       availabilityFilter != null ||
       conditionFilter != null;
 
+  bool get hasCustomSort => sortBy != AssetSortOption.newest;
+
+  int get activeFilterCount {
+    var count = 0;
+    if (categoryFilter != null) count++;
+    if (locationFilter.trim().isNotEmpty) count++;
+    if (availabilityFilter != null) count++;
+    if (conditionFilter != null) count++;
+    return count;
+  }
+
   List<String> get availableLocations {
     final set = assets
         .map((a) => a.locationName.trim())
         .where((loc) => loc.isNotEmpty)
         .toSet()
         .toList()
-      ..sort();
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
     return set;
   }
 
   List<CommunityAsset> get filteredAssets {
-    final query = searchQuery.trim().toLowerCase();
+    final trimmedQuery = searchQuery.trim().toLowerCase();
+    final tokens = trimmedQuery.isEmpty
+        ? const <String>[]
+        : trimmedQuery.split(RegExp(r'\s+'));
     final locQuery = locationFilter.trim().toLowerCase();
 
     final list = assets.where((asset) {
-      if (query.isNotEmpty) {
-        final matchName = asset.name.toLowerCase().contains(query);
-        final matchDesc = asset.description.toLowerCase().contains(query);
-        final matchLoc = asset.locationName.toLowerCase().contains(query);
-        final matchCat = asset.category.label.toLowerCase().contains(query);
-        if (!matchName && !matchDesc && !matchLoc && !matchCat) return false;
-      }
       if (categoryFilter != null && asset.category != categoryFilter) return false;
       if (locQuery.isNotEmpty &&
-          !asset.locationName.toLowerCase().contains(locQuery)) {
+          asset.locationName.trim().toLowerCase() != locQuery) {
         return false;
       }
       if (availabilityFilter != null &&
@@ -82,11 +89,25 @@ class AssetState {
       if (conditionFilter != null && asset.condition != conditionFilter) {
         return false;
       }
+      if (tokens.isNotEmpty) {
+        final index = [
+          asset.name,
+          asset.description,
+          asset.locationName,
+          asset.category.label,
+          asset.condition.label,
+          asset.availability.label,
+          asset.ownerName,
+        ].join(' ').toLowerCase();
+        for (final token in tokens) {
+          if (!index.contains(token)) return false;
+        }
+      }
       return true;
     }).toList();
 
     list.sort((a, b) {
-      return switch (sortBy) {
+      final primary = switch (sortBy) {
         AssetSortOption.newest => b.updatedAt.compareTo(a.updatedAt),
         AssetSortOption.nameAsc =>
           a.name.toLowerCase().compareTo(b.name.toLowerCase()),
@@ -94,6 +115,8 @@ class AssetState {
         AssetSortOption.availability =>
           a.availability.rank.compareTo(b.availability.rank),
       };
+      if (primary != 0) return primary;
+      return b.updatedAt.compareTo(a.updatedAt);
     });
 
     return list;
@@ -147,6 +170,8 @@ class AssetController extends StateNotifier<AssetState> {
 
   void setSearchQuery(String query) => state = state.copyWith(searchQuery: query);
 
+  void clearSearch() => state = state.copyWith(searchQuery: '');
+
   void setCategoryFilter(AssetCategory? category) => state = state.copyWith(
         categoryFilter: category,
         clearCategory: category == null,
@@ -175,6 +200,7 @@ class AssetController extends StateNotifier<AssetState> {
       locationFilter: '',
       clearAvailability: true,
       clearCondition: true,
+      sortBy: AssetSortOption.newest,
     );
   }
 
