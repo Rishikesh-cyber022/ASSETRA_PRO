@@ -4,6 +4,25 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [3106047] - 2026-12-31 15:44:10 IST
+
+- **Progression**: `b7f0ca6` --> `2f0674c` --> `3106047`
+- **Old Commit Hash**: `b7f0ca6` (changelog commit: `2f0674c`)
+- **New Commit Hash**: `3106047`
+- **Timestamp (IST)**: `2026-12-31 15:44:10 IST`
+- **Commit Message**: `feat(assets): implement fast multi-token search with category, location, condition, availability filters, sorting, and clear controls`
+
+### Progression Summary
+Upgraded `AssetState` and `AssetController` (`asset_provider.dart`) with fast multi-token search across name, description, location, category, condition, availability, and owner, alongside exact case-insensitive location filtering, `activeFilterCount`/`hasCustomSort`, stable sorting tie-breakers, `clearSearch()`, and full filter/sort reset.
+Enhanced `AssetsListScreen` (`assets_list_screen.dart`) with a `ValueListenableBuilder`-driven instant `Clear search` icon, an active filter count badge on `Filter & Sort`, inline dropdown pills for Sort Order, Availability, Condition, and Location (using safe `_MenuChoice` wrappers), a synchronized Category filter strip in the modal sheet, and 1-tap `Clear All` / `Clear Search & Filters` resets.
+Added unit and `390x844` widget tests in `widget_test.dart` verifying multi-token matching, category/location/condition/availability filtering, alphabetical sorting, and clear controls, passing all 19 tests with zero `flutter analyze` issues.
+
+### Keylogger Report
+Verified that session log file `setup/keylogger/Windows/logs/2026-12-31__15-02-53.log` exists in the repository.
+In accordance with `setup/AGENTS.md` rules, keylogger log contents were not read or inspected.
+
+---
+
 ## [b7f0ca6] - 2026-12-31 15:40:20 IST
 
 - **Progression**: `3514730` --> `5a8c156` --> `b7f0ca6`
