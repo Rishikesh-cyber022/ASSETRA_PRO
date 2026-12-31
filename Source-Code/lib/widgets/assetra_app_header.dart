@@ -166,22 +166,27 @@ class AssetraAppHeader extends StatelessWidget {
           IconButton(
             tooltip: 'Notifications',
             onPressed: onOpenNotifications,
+            padding: const EdgeInsets.all(6),
+            constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
             icon: Badge(
               isLabelVisible: unreadNotifications > 0,
               label: Text('$unreadNotifications'),
               backgroundColor: AssetraPalette.gold,
               textColor: AssetraPalette.forestDeep,
-              child: const Icon(Icons.notifications_outlined, size: 22),
+              child: const Icon(Icons.notifications_outlined, size: 21),
             ),
           ),
           IconButton(
             tooltip: isDark ? 'Switch to Light mode' : 'Switch to Dark mode',
             onPressed: onToggleTheme,
+            padding: const EdgeInsets.all(6),
+            constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
             icon: Icon(
               isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-              size: 21,
+              size: 20,
             ),
           ),
+          const SizedBox(width: 2),
           InkWell(
             onTap: onOpenProfile,
             borderRadius: BorderRadius.circular(14),

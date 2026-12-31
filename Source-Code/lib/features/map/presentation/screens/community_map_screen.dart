@@ -1,0 +1,282 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
+
+import '../../../../core/constants/app_constants.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/status_badge.dart';
+import '../../../../services/core_providers.dart';
+import '../../../assets/domain/entities/community_asset.dart';
+import '../../../assets/presentation/providers/asset_provider.dart';
+
+/// Interactive Community Asset Map using FlutterMap with offline-resilient fallback.
+class CommunityMapScreen extends ConsumerStatefulWidget {
+  const CommunityMapScreen({super.key, this.header});
+
+  final Widget? header;
+
+  @override
+  ConsumerState<CommunityMapScreen> createState() => _CommunityMapScreenState();
+}
+
+class _CommunityMapScreenState extends ConsumerState<CommunityMapScreen> {
+  final MapController _mapController = MapController();
+  AssetCategory? _categoryFilter;
+  CommunityAsset? _selectedAsset;
+
+  @override
+  Widget build(BuildContext context) {
+    final assets = ref.watch(assetControllerProvider).assets;
+    final filtered = _categoryFilter == null
+        ? assets
+        : assets.where((a) => a.category == _categoryFilter).toList();
+    final syncState = ref.watch(connectivitySyncProvider);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final center = filtered.isNotEmpty
+        ? LatLng(filtered.first.latitude, filtered.first.longitude)
+        : const LatLng(AppConstants.defaultLatitude, AppConstants.defaultLongitude);
+
+    return SafeArea(
+      child: Column(
+        children: [
+          if (widget.header != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
+              child: widget.header!,
+            ),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: Text('All Pins (${assets.length})'),
+                    selected: _categoryFilter == null,
+                    showCheckmark: false,
+                    onSelected: (_) => setState(() {
+                      _categoryFilter = null;
+                      _selectedAsset = null;
+                    }),
+                  ),
+                ),
+                ...AssetCategory.values.map((category) {
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(category.label),
+                      selected: _categoryFilter == category,
+                      showCheckmark: false,
+                      onSelected: (_) => setState(() {
+                        _categoryFilter = category;
+                        _selectedAsset = null;
+                      }),
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(26),
+                child: Stack(
+                  children: [
+                    Container(
+                      color: isDark ? AssetraPalette.darkSurface : AssetraPalette.mint,
+                      child: FlutterMap(
+                        mapController: _mapController,
+                        options: MapOptions(
+                          initialCenter: center,
+                          initialZoom: 13.0,
+                          onTap: (_, _) => setState(() => _selectedAsset = null),
+                        ),
+                        children: [
+                          if (syncState.isOnline)
+                            TileLayer(
+                              urlTemplate:
+                                  'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                              userAgentPackageName: AppConstants.applicationId,
+                            ),
+                          MarkerLayer(
+                            markers: filtered.map((asset) {
+                              final selected = _selectedAsset?.id == asset.id;
+                              return Marker(
+                                point: LatLng(asset.latitude, asset.longitude),
+                                width: selected ? 52 : 42,
+                                height: selected ? 52 : 42,
+                                child: GestureDetector(
+                                  onTap: () => setState(() => _selectedAsset = asset),
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 200),
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: selected
+                                          ? AssetraPalette.gold
+                                          : AssetraPalette.forestPrimary,
+                                      border: Border.all(
+                                        color: AssetraPalette.surfaceWhite,
+                                        width: 2.5,
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(alpha: 0.25),
+                                          blurRadius: 8,
+                                        ),
+                                      ],
+                                    ),
+                                    child: Icon(
+                                      Icons.location_on_rounded,
+                                      size: selected ? 26 : 20,
+                                      color: selected
+                                          ? AssetraPalette.forestDeep
+                                          : AssetraPalette.goldBright,
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Positioned(
+                      top: 12,
+                      left: 12,
+                      child: StatusBadge(
+                        label: syncState.isOnline
+                            ? '${filtered.length} Geotagged Assets'
+                            : 'Offline Map Canvas · ${filtered.length} Pins',
+                        color: AssetraPalette.forestPrimary,
+                        icon: syncState.isOnline
+                            ? Icons.map_rounded
+                            : Icons.cloud_off_rounded,
+                      ),
+                    ),
+                    Positioned(
+                      top: 12,
+                      right: 12,
+                      child: FloatingActionButton.small(
+                        heroTag: 'map-recenter',
+                        backgroundColor: AssetraPalette.surfaceWhite,
+                        foregroundColor: AssetraPalette.forestPrimary,
+                        onPressed: () {
+                          try {
+                            _mapController.move(center, 13.5);
+                          } catch (_) {}
+                        },
+                        child: const Icon(Icons.my_location_rounded),
+                      ),
+                    ),
+                    if (filtered.isEmpty)
+                      Center(
+                        child: Card(
+                          margin: const EdgeInsets.all(24),
+                          child: Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.add_location_alt_rounded,
+                                  size: 38,
+                                  color: AssetraPalette.gold,
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  'No geotagged assets yet',
+                                  style: Theme.of(context).textTheme.titleMedium,
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  'Register a community asset with coordinates to pin it on the neighborhood map.',
+                                  textAlign: TextAlign.center,
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                                const SizedBox(height: 14),
+                                FilledButton.icon(
+                                  onPressed: () => context.push('/assets/new'),
+                                  icon: const Icon(
+                                    Icons.add_location_rounded,
+                                    color: AssetraPalette.goldBright,
+                                  ),
+                                  label: const Text('Pin New Asset'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (_selectedAsset != null)
+                      Positioned(
+                        left: 12,
+                        right: 12,
+                        bottom: 12,
+                        child: Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        _selectedAsset!.name,
+                                        style: Theme.of(context).textTheme.titleMedium,
+                                      ),
+                                    ),
+                                    StatusBadge(
+                                      label: _selectedAsset!.availability.label,
+                                      color: AssetraPalette.forestPrimary,
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${_selectedAsset!.category.label} · ${_selectedAsset!.locationName}',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                                const SizedBox(height: 10),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: OutlinedButton(
+                                        onPressed: () =>
+                                            setState(() => _selectedAsset = null),
+                                        child: const Text('Dismiss'),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: FilledButton(
+                                        onPressed: () => context
+                                            .push('/assets/${_selectedAsset!.id}'),
+                                        child: const Text('Open Details'),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

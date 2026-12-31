@@ -1,229 +1,110 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
-import 'core/app_constants.dart';
-import 'providers/app_state.dart';
-import 'routes/app_routes.dart';
-import 'screens/calculator_screen.dart';
-import 'screens/dashboard_screen.dart';
-import 'screens/guide_screen.dart';
-import 'screens/history_screen.dart';
-import 'screens/login_screen.dart';
-import 'screens/splash_screen.dart';
-import 'theme/app_theme.dart';
-import 'widgets/assetra_app_header.dart';
+import 'core/constants/app_constants.dart';
+import 'core/theme/app_theme.dart';
+import 'features/activities/presentation/providers/activity_provider.dart';
+import 'features/assets/presentation/providers/asset_provider.dart';
+import 'features/auth/presentation/providers/auth_provider.dart';
+import 'features/learning/presentation/providers/calculator_history_provider.dart';
+import 'features/needs/presentation/providers/need_provider.dart';
+import 'features/notifications/presentation/providers/notification_provider.dart';
+import 'features/volunteers/presentation/providers/volunteer_provider.dart';
+import 'routes/app_router.dart';
+import 'services/core_providers.dart';
 
-/// Backward-compatible alias preserving the original entrypoint symbol.
+/// Compatibility alias preserving the template entrypoint symbol.
 typedef RainWaterApp = AssetraApp;
 
-/// Root Assetra application coordinating Splash -> Login -> Main Navigation Shell.
-class AssetraApp extends StatefulWidget {
+/// Root Assetra application wrapped in Riverpod `ProviderScope` with full
+/// initialization for Firebase, connectivity sync, auth, assets, and modules.
+class AssetraApp extends StatelessWidget {
   const AssetraApp({
     super.key,
-    this.initialStage = AppStage.splash,
-    this.state,
+    this.initialLocation = '/splash',
     this.splashDuration = const Duration(milliseconds: 1650),
+    this.listenConnectivity = true,
   });
 
-  final AppStage initialStage;
-  final AssetraState? state;
+  final String initialLocation;
   final Duration splashDuration;
+  final bool listenConnectivity;
 
   @override
-  State<AssetraApp> createState() => _AssetraAppState();
+  Widget build(BuildContext context) {
+    return ProviderScope(
+      child: _AssetraBootstrap(
+        initialLocation: initialLocation,
+        splashDuration: splashDuration,
+        listenConnectivity: listenConnectivity,
+      ),
+    );
+  }
 }
 
-class _AssetraAppState extends State<AssetraApp> {
-  late final AssetraState _state;
-  late final bool _ownsState;
-  late AppStage _stage;
-  int _selectedIndex = 0;
+class _AssetraBootstrap extends ConsumerStatefulWidget {
+  const _AssetraBootstrap({
+    required this.initialLocation,
+    required this.splashDuration,
+    required this.listenConnectivity,
+  });
+
+  final String initialLocation;
+  final Duration splashDuration;
+  final bool listenConnectivity;
+
+  @override
+  ConsumerState<_AssetraBootstrap> createState() => _AssetraBootstrapState();
+}
+
+class _AssetraBootstrapState extends ConsumerState<_AssetraBootstrap> {
+  late final GoRouter _router;
 
   @override
   void initState() {
     super.initState();
-    _ownsState = widget.state == null;
-    _state = widget.state ?? AssetraState();
-    _stage = widget.initialStage;
-    _state.initialize();
+    _router = createAppRouter(
+      initialLocation: widget.initialLocation,
+      splashDuration: widget.splashDuration,
+    );
+    Future.microtask(_bootstrapServices);
+  }
+
+  Future<void> _bootstrapServices() async {
+    await ref.read(firebaseServiceProvider).initializeSafely();
+    await ref.read(themeModeProvider.notifier).initialize();
+    await ref
+        .read(connectivitySyncProvider.notifier)
+        .initialize(listenToPlatform: widget.listenConnectivity);
+    await ref.read(authControllerProvider.notifier).initialize();
+    await Future.wait([
+      ref.read(notificationControllerProvider.notifier).initialize(),
+      ref.read(assetControllerProvider.notifier).initialize(),
+      ref.read(needControllerProvider.notifier).initialize(),
+      ref.read(volunteerControllerProvider.notifier).initialize(),
+      ref.read(activityControllerProvider.notifier).initialize(),
+      ref.read(calculatorHistoryProvider.notifier).initialize(),
+    ]);
   }
 
   @override
   void dispose() {
-    if (_ownsState) {
-      _state.dispose();
-    }
+    _router.dispose();
     super.dispose();
-  }
-
-  void _completeSplash() {
-    setState(() {
-      _stage = _state.isAuthenticated ? AppStage.main : AppStage.login;
-    });
-  }
-
-  Future<void> _handleAuthenticated({
-    required String email,
-    required bool rememberMe,
-    required bool isGuest,
-  }) async {
-    await _state.signIn(
-      email: email,
-      rememberMe: rememberMe,
-      isGuest: isGuest,
-    );
-    if (!mounted) return;
-    setState(() => _stage = AppStage.main);
-  }
-
-  Future<void> _handleSignOut() async {
-    await _state.signOut();
-    if (!mounted) return;
-    setState(() {
-      _selectedIndex = 0;
-      _stage = AppStage.login;
-    });
-  }
-
-  void _openLogin() {
-    setState(() => _stage = AppStage.login);
-  }
-
-  (String, String) _sectionMeta(int index) {
-    return switch (index) {
-      0 => ('Home', 'Overview & eco-asset insights'),
-      1 => ('Calculate', 'Catchment & storage estimator'),
-      2 => ('History', 'Saved site assessments'),
-      _ => ('Guide', 'Best practices & runoff guide'),
-    };
   }
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _state,
-      builder: (context, _) {
-        return MaterialApp(
-          title: AppConstants.appName,
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.light,
-          darkTheme: AppTheme.dark,
-          themeMode: _state.themeMode,
-          home: Builder(
-            builder: (innerContext) {
-              final isDark =
-                  Theme.of(innerContext).brightness == Brightness.dark;
+    final themeMode = ref.watch(themeModeProvider);
 
-              return AnimatedSwitcher(
-                duration: const Duration(milliseconds: 420),
-                switchInCurve: Curves.easeOutCubic,
-                switchOutCurve: Curves.easeInCubic,
-                child: switch (_stage) {
-                  AppStage.splash => SplashScreen(
-                      key: const ValueKey('stage-splash'),
-                      duration: widget.splashDuration,
-                      onFinished: _completeSplash,
-                    ),
-                  AppStage.login => LoginScreen(
-                      key: const ValueKey('stage-login'),
-                      initialEmail: _state.session?.isGuest == false
-                          ? (_state.session?.email ?? '')
-                          : '',
-                      onAuthenticated: _handleAuthenticated,
-                    ),
-                  AppStage.main => _buildMainShell(innerContext, isDark),
-                },
-              );
-            },
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildMainShell(BuildContext context, bool isDark) {
-    Widget buildHeader(int tabIndex) {
-      final (title, subtitle) = _sectionMeta(tabIndex);
-      return AssetraAppHeader(
-        sectionTitle: title,
-        sectionSubtitle: subtitle,
-        session: _state.session,
-        isDark: isDark,
-        onToggleTheme: () => _state.cycleThemeMode(context),
-        onOpenLogin: _openLogin,
-        onSignOut: _handleSignOut,
-      );
-    }
-
-    final destinations = <Widget>[
-      DashboardScreen(
-        onCalculate: () => setState(() => _selectedIndex = 1),
-        onOpenHistory: () => setState(() => _selectedIndex = 2),
-        onOpenGuide: () => setState(() => _selectedIndex = 3),
-        history: _state.history,
-        header: buildHeader(0),
-      ),
-      CalculatorScreen(
-        header: buildHeader(1),
-        onSaveEntry: (entry) async {
-          await _state.addCalculation(entry);
-        },
-      ),
-      HistoryScreen(
-        header: buildHeader(2),
-        history: _state.history,
-        onDeleteEntry: _state.removeCalculation,
-        onClearAll: _state.clearHistory,
-        onGoToCalculator: () => setState(() => _selectedIndex = 1),
-      ),
-      GuideScreen(
-        header: buildHeader(3),
-      ),
-    ];
-
-    return Scaffold(
-      key: const ValueKey('stage-main'),
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: destinations,
-      ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(
-              color: isDark
-                  ? AssetraPalette.darkBorder
-                  : AssetraPalette.sageBorder,
-            ),
-          ),
-        ),
-        child: NavigationBar(
-          selectedIndex: _selectedIndex,
-          onDestinationSelected: (index) =>
-              setState(() => _selectedIndex = index),
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home_rounded),
-              label: 'Home',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.calculate_outlined),
-              selectedIcon: Icon(Icons.calculate_rounded),
-              label: 'Calculate',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.history_outlined),
-              selectedIcon: Icon(Icons.history_rounded),
-              label: 'History',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.menu_book_outlined),
-              selectedIcon: Icon(Icons.menu_book_rounded),
-              label: 'Guide',
-            ),
-          ],
-        ),
-      ),
+    return MaterialApp.router(
+      title: AppConstants.appTitle,
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: themeMode,
+      routerConfig: _router,
     );
   }
 }
