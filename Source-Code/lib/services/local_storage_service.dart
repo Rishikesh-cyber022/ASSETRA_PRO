@@ -1,12 +1,23 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Generic offline JSON & preference persistence wrapper over SharedPreferences.
+/// Offline JSON and preference persistence wrapper with instance-cached
+/// [SharedPreferences] lookup for fast startup and mutations.
 class LocalStorageService {
+  Future<SharedPreferences>? _prefsFuture;
+
+  Future<SharedPreferences> _instance() {
+    return _prefsFuture ??= SharedPreferences.getInstance();
+  }
+
+  @visibleForTesting
+  void resetCache() => _prefsFuture = null;
+
   Future<List<Map<String, dynamic>>> readMapList(String key) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _instance();
       final raw = prefs.getString(key);
       if (raw == null || raw.isEmpty) return const [];
       final decoded = jsonDecode(raw);
@@ -22,7 +33,7 @@ class LocalStorageService {
 
   Future<void> writeMapList(String key, List<Map<String, dynamic>> items) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _instance();
       await prefs.setString(key, jsonEncode(items));
     } catch (_) {
       // Ignore storage write errors in constrained/test contexts.
@@ -31,7 +42,7 @@ class LocalStorageService {
 
   Future<Map<String, dynamic>?> readMap(String key) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _instance();
       final raw = prefs.getString(key);
       if (raw == null || raw.isEmpty) return null;
       final decoded = jsonDecode(raw);
@@ -44,7 +55,7 @@ class LocalStorageService {
 
   Future<void> writeMap(String key, Map<String, dynamic>? value) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _instance();
       if (value == null) {
         await prefs.remove(key);
       } else {
@@ -57,7 +68,7 @@ class LocalStorageService {
 
   Future<String?> readString(String key) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _instance();
       return prefs.getString(key);
     } catch (_) {
       return null;
@@ -66,14 +77,14 @@ class LocalStorageService {
 
   Future<void> writeString(String key, String value) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _instance();
       await prefs.setString(key, value);
     } catch (_) {}
   }
 
   Future<bool> readBool(String key, {bool defaultValue = false}) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _instance();
       return prefs.getBool(key) ?? defaultValue;
     } catch (_) {
       return defaultValue;
@@ -82,8 +93,15 @@ class LocalStorageService {
 
   Future<void> writeBool(String key, bool value) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _instance();
       await prefs.setBool(key, value);
+    } catch (_) {}
+  }
+
+  Future<void> remove(String key) async {
+    try {
+      final prefs = await _instance();
+      await prefs.remove(key);
     } catch (_) {}
   }
 }
