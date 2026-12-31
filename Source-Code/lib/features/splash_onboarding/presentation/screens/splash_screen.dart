@@ -57,6 +57,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   void _proceed() {
     if (!mounted || _navigated) return;
     _navigated = true;
+    _timer?.cancel();
+    _pulseController.stop();
     final auth = ref.read(authControllerProvider);
     if (auth.isAuthenticated) {
       context.go('/home');

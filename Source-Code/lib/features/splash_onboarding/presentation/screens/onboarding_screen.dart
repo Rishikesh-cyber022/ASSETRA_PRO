@@ -18,6 +18,7 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _pageController = PageController();
   int _currentPage = 0;
+  bool _finishing = false;
 
   static const _slides = [
     _OnboardingSlide(
@@ -32,14 +33,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       tag: 'GEOSPATIAL DISCOVERY',
       title: 'Explore Assets on an Interactive Map',
       description:
-          'Pinpoint resources across neighborhoods, filter by status or category, and inspect asset details right from location markers.',
+          'Pinpoint resources across neighborhoods, filter by category or availability, and jump directly to asset details.',
     ),
     _OnboardingSlide(
       icon: Icons.volunteer_activism_rounded,
       tag: 'NEEDS & VOLUNTEERS',
       title: 'Coordinate Requests, Drives & Volunteers',
       description:
-          'Submit community needs with priority levels, connect local volunteers by skill, and track community events end-to-end.',
+          'Submit community needs with priority levels, connect local volunteers by skill, and track community events in one place.',
     ),
     _OnboardingSlide(
       icon: Icons.cloud_sync_rounded,
@@ -57,6 +58,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 
   Future<void> _finishOnboarding() async {
+    if (_finishing) return;
+    _finishing = true;
     await ref.read(authControllerProvider.notifier).completeOnboarding();
     if (!mounted) return;
     context.go('/login');
@@ -97,11 +100,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     final slide = _slides[index];
                     return AnimatedEntrance(
                       key: ValueKey('slide-$index'),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
+                      offsetY: 0,
+                      child: Center(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
                             Container(
                               width: 170,
                               height: 170,
@@ -186,7 +191,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                     ),
                               ),
                             ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     );
