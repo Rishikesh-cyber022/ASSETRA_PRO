@@ -11,6 +11,20 @@ enum NeedPriority {
         NeedPriority.urgent => 'Urgent',
       };
 
+  int get rank => switch (this) {
+        NeedPriority.urgent => 0,
+        NeedPriority.high => 1,
+        NeedPriority.medium => 2,
+        NeedPriority.low => 3,
+      };
+
+  String get guidance => switch (this) {
+        NeedPriority.low => 'Routine improvement when volunteers have capacity',
+        NeedPriority.medium => 'Standard community follow-up during weekly rounds',
+        NeedPriority.high => 'Needs prompt inspection within 48 hours',
+        NeedPriority.urgent => 'Safety or essential service impact — prioritize now',
+      };
+
   static NeedPriority fromString(String? value) {
     return NeedPriority.values.firstWhere(
       (p) => p.name == value,
@@ -28,6 +42,18 @@ enum NeedStatus {
         NeedStatus.open => 'Open',
         NeedStatus.inProgress => 'In Progress',
         NeedStatus.resolved => 'Resolved',
+      };
+
+  int get stepIndex => switch (this) {
+        NeedStatus.open => 0,
+        NeedStatus.inProgress => 1,
+        NeedStatus.resolved => 2,
+      };
+
+  String get summary => switch (this) {
+        NeedStatus.open => 'Logged and awaiting volunteer or steward review',
+        NeedStatus.inProgress => 'Assigned and actively being addressed',
+        NeedStatus.resolved => 'Completed and verified by neighborhood stewards',
       };
 
   static NeedStatus fromString(String? value) {
@@ -50,6 +76,7 @@ class CommunityNeed {
     required this.requesterId,
     required this.requesterName,
     required this.createdAt,
+    this.updatedAt,
   });
 
   final String id;
@@ -62,10 +89,12 @@ class CommunityNeed {
   final String requesterId;
   final String requesterName;
   final DateTime createdAt;
+  final DateTime? updatedAt;
 
   CommunityNeed copyWith({
     NeedPriority? priority,
     NeedStatus? status,
+    DateTime? updatedAt,
   }) {
     return CommunityNeed(
       id: id,
@@ -78,6 +107,7 @@ class CommunityNeed {
       requesterId: requesterId,
       requesterName: requesterName,
       createdAt: createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
@@ -93,6 +123,7 @@ class CommunityNeed {
       'requesterId': requesterId,
       'requesterName': requesterName,
       'createdAt': createdAt.toIso8601String(),
+      if (updatedAt != null) 'updatedAt': updatedAt!.toIso8601String(),
     };
   }
 
@@ -108,6 +139,9 @@ class CommunityNeed {
       requesterId: (map['requesterId'] as String?) ?? '',
       requesterName: (map['requesterName'] as String?) ?? 'Resident',
       createdAt: DateTime.tryParse((map['createdAt'] as String?) ?? '') ?? DateTime.now(),
+      updatedAt: map['updatedAt'] is String
+          ? DateTime.tryParse(map['updatedAt'] as String)
+          : null,
     );
   }
 }

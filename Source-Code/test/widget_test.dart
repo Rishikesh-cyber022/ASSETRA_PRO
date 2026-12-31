@@ -21,6 +21,7 @@ import 'package:rainwater_calculator/features/dashboard/presentation/screens/com
 import 'package:rainwater_calculator/features/dashboard/presentation/screens/main_dashboard_screen.dart';
 import 'package:rainwater_calculator/features/dashboard/presentation/widgets/dashboard_widgets.dart';
 import 'package:rainwater_calculator/features/needs/domain/entities/community_need.dart';
+import 'package:rainwater_calculator/features/needs/presentation/widgets/need_request_card.dart';
 import 'package:rainwater_calculator/features/notifications/domain/entities/app_notification.dart';
 import 'package:rainwater_calculator/features/volunteers/domain/entities/volunteer_profile.dart';
 import 'package:rainwater_calculator/services/core_providers.dart';
@@ -1522,6 +1523,173 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('3 of 3 registered assets'), findsOneWidget);
     expect(find.text('Sort: Recently Updated'), findsOneWidget);
+  });
+
+  test('CommunityNeed tracks priority ranks, status step progression, and updatedAt round-trip',
+      () {
+    expect(NeedPriority.urgent.rank, lessThan(NeedPriority.high.rank));
+    expect(NeedPriority.high.rank, lessThan(NeedPriority.low.rank));
+    expect(NeedStatus.open.stepIndex, 0);
+    expect(NeedStatus.inProgress.stepIndex, 1);
+    expect(NeedStatus.resolved.stepIndex, 2);
+
+    final now = DateTime(2026, 12, 31, 15, 30);
+    final need = CommunityNeed(
+      id: 'n_rt_1',
+      title: 'Fix Borewell Handpump',
+      category: 'Water & Drainage',
+      description: 'Leaking valve near park gate.',
+      locationName: 'North Park',
+      priority: NeedPriority.urgent,
+      status: NeedStatus.inProgress,
+      requesterId: 'u1',
+      requesterName: 'Meera',
+      createdAt: now,
+      updatedAt: now.add(const Duration(minutes: 15)),
+    );
+    final roundTrip = CommunityNeed.fromMap(need.toMap());
+    expect(roundTrip.priority, NeedPriority.urgent);
+    expect(roundTrip.status, NeedStatus.inProgress);
+    expect(roundTrip.updatedAt, isNotNull);
+  });
+
+  testWidgets(
+      'Community Needs module supports priority submission, attractive request cards, and step-by-step status tracking',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final now = DateTime(2026, 12, 31, 15, 30);
+    final volunteerUser = AppUser(
+      id: 'vol_1',
+      name: 'Kavya Nair',
+      email: 'kavya@assetra.org',
+      role: UserRole.volunteer,
+      createdAt: now,
+    );
+
+    SharedPreferences.setMockInitialValues({
+      'assetra_current_user_v2': jsonEncode(volunteerUser.toMap()),
+    });
+
+    await tester.pumpWidget(
+      const AssetraApp(
+        initialLocation: '/needs',
+        listenConnectivity: false,
+      ),
+    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+
+    // Open New Need sheet and validate required inputs first.
+    await tester.tap(find.text('New Need'));
+    await tester.pumpAndSettle();
+    expect(find.text('Submit Community Need'), findsOneWidget);
+
+    final submitBtn = find.widgetWithText(FilledButton, 'Submit Request').last;
+    await tester.ensureVisible(submitBtn);
+    await tester.tap(submitBtn);
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a request title (3+ characters)'), findsOneWidget);
+
+    // Fill request with Safety & Emergency category and Urgent priority.
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Request Title'),
+      'Clear Fallen Branch',
+    );
+    await tester.ensureVisible(find.text('Safety & Emergency'));
+    await tester.tap(find.text('Safety & Emergency'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(
+      find.widgetWithText(TextFormField, 'Location / Landmark'),
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Location / Landmark'),
+      'Main Walkway',
+    );
+
+    await tester.ensureVisible(
+      find.widgetWithText(TextFormField, 'Details & Impact'),
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Details & Impact'),
+      'Heavy oak branch blocking footpath near streetlamp.',
+    );
+
+    final urgentChip = find.text('Urgent').last;
+    await tester.ensureVisible(urgentChip);
+    await tester.tap(urgentChip);
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(submitBtn);
+    await tester.tap(submitBtn);
+    await tester.pumpAndSettle();
+
+    // Attractive card & urgent summary strip appear cleanly.
+    expect(find.byType(NeedRequestCard), findsOneWidget);
+    expect(find.text('Clear Fallen Branch'), findsOneWidget);
+    expect(find.text('Priority: Urgent'), findsOneWidget);
+    expect(
+      find.text('1 urgent active request needing priority attention'),
+      findsOneWidget,
+    );
+
+    // Step-by-step live status tracking on card: Open -> In Progress -> Resolved.
+    final needsScroll = find.byType(Scrollable).first;
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Start Progress'),
+      180,
+      scrollable: needsScroll,
+    );
+    await Scrollable.ensureVisible(
+      tester.element(find.text('Start Progress')),
+      alignment: 0.5,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start Progress'));
+    await tester.pumpAndSettle();
+    expect(find.text('Assigned and actively being addressed'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Mark Resolved'),
+      180,
+      scrollable: needsScroll,
+    );
+    await Scrollable.ensureVisible(
+      tester.element(find.text('Mark Resolved')),
+      alignment: 0.5,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mark Resolved'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Completed and verified by neighborhood stewards'),
+      findsOneWidget,
+    );
+    await tester.scrollUntilVisible(
+      find.text('0 active · 1 resolved'),
+      -200,
+      scrollable: needsScroll,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('0 active · 1 resolved'), findsOneWidget);
+
+    // Fast search + Clear button verification.
+    await tester.ensureVisible(find.byType(TextField));
+    await tester.enterText(find.byType(TextField), 'main walkway');
+    await tester.pumpAndSettle();
+    expect(find.byType(NeedRequestCard), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Clear request search'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NeedRequestCard), findsOneWidget);
   });
 }
 

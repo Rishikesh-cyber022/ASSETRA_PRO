@@ -73,9 +73,10 @@ class NeedController extends StateNotifier<List<CommunityNeed>> {
 
   Future<void> updateStatus(String id, NeedStatus status) async {
     CommunityNeed? changed;
+    final now = DateTime.now();
     final updated = state.map((item) {
       if (item.id == id) {
-        changed = item.copyWith(status: status);
+        changed = item.copyWith(status: status, updatedAt: now);
         return changed!;
       }
       return item;
@@ -95,6 +96,37 @@ class NeedController extends StateNotifier<List<CommunityNeed>> {
       await _notifications.pushNotification(
         title: 'Request Status Updated',
         body: '${changed!.title} is now ${status.label}.',
+        type: NotificationType.need,
+        targetRoute: '/needs',
+      );
+    }
+  }
+
+  Future<void> updatePriority(String id, NeedPriority priority) async {
+    CommunityNeed? changed;
+    final now = DateTime.now();
+    final updated = state.map((item) {
+      if (item.id == id) {
+        changed = item.copyWith(priority: priority, updatedAt: now);
+        return changed!;
+      }
+      return item;
+    }).toList();
+    state = updated;
+    await _storage.writeMapList(
+      _cacheKey,
+      updated.map((e) => e.toMap()).toList(),
+    );
+    if (changed != null) {
+      await _sync.enqueue(
+        collection: _collection,
+        documentId: id,
+        action: 'upsert',
+        payload: changed!.toMap(),
+      );
+      await _notifications.pushNotification(
+        title: 'Request Priority Updated',
+        body: '${changed!.title} marked ${priority.label} priority.',
         type: NotificationType.need,
         targetRoute: '/needs',
       );
