@@ -40,13 +40,17 @@ class NotificationController extends StateNotifier<NotificationState> {
         super(const NotificationState());
 
   static const _storageKey = 'assetra_notifications_v1';
+  static const _maxStoredNotifications = 100;
 
   final LocalStorageService _storage;
   final FirebaseService _firebase;
 
   Future<void> initialize() async {
     final stored = await _storage.readMapList(_storageKey);
-    final items = stored.map(AppNotification.fromMap).toList();
+    final items = stored
+        .map(AppNotification.fromMap)
+        .take(_maxStoredNotifications)
+        .toList();
     String? token;
     if (_firebase.isConfigured) {
       token = await _firebase.initializeMessaging();
@@ -72,7 +76,7 @@ class NotificationController extends StateNotifier<NotificationState> {
       createdAt: DateTime.now(),
       targetRoute: targetRoute,
     );
-    final updated = [item, ...state.items];
+    final updated = [item, ...state.items].take(_maxStoredNotifications).toList();
     state = state.copyWith(items: updated);
     await _storage.writeMapList(
       _storageKey,
@@ -81,6 +85,8 @@ class NotificationController extends StateNotifier<NotificationState> {
   }
 
   Future<void> markAsRead(String id) async {
+    final target = state.items.where((n) => n.id == id).firstOrNull;
+    if (target == null || target.isRead) return;
     final updated = state.items
         .map((n) => n.id == id ? n.copyWith(isRead: true) : n)
         .toList();
@@ -92,7 +98,17 @@ class NotificationController extends StateNotifier<NotificationState> {
   }
 
   Future<void> markAllRead() async {
+    if (state.unreadCount == 0) return;
     final updated = state.items.map((n) => n.copyWith(isRead: true)).toList();
+    state = state.copyWith(items: updated);
+    await _storage.writeMapList(
+      _storageKey,
+      updated.map((n) => n.toMap()).toList(),
+    );
+  }
+
+  Future<void> removeNotification(String id) async {
+    final updated = state.items.where((n) => n.id != id).toList();
     state = state.copyWith(items: updated);
     await _storage.writeMapList(
       _storageKey,
