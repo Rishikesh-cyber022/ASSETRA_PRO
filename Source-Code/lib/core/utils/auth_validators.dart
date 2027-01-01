@@ -87,6 +87,21 @@ abstract final class AuthValidators {
     return null;
   }
 
+  static String? validatePhone(String? value) {
+    final trimmed = (value ?? '').trim();
+    if (trimmed.isEmpty) {
+      return null;
+    }
+    if (!RegExp(r'^[0-9+\-().\s]+$').hasMatch(trimmed)) {
+      return 'Phone number contains invalid characters';
+    }
+    final digitsOnly = trimmed.replaceAll(RegExp(r'\D'), '');
+    if (digitsOnly.length < 7 || digitsOnly.length > 15) {
+      return 'Enter a valid phone number (7-15 digits)';
+    }
+    return null;
+  }
+
   static PasswordStrength evaluatePassword(String value) {
     final hasMinLength = value.length >= 6;
     final hasLetter = RegExp(r'[A-Za-z]').hasMatch(value);

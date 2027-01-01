@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/auth_validators.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../../../../services/core_providers.dart';
@@ -33,6 +34,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   final _bioController = TextEditingController();
   final _skillsController = TextEditingController();
 
+  AutovalidateMode _autoValidate = AutovalidateMode.disabled;
   String _availability = 'Weekends';
   String? _avatarPath;
   bool _seeded = false;
@@ -66,14 +68,90 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     setState(() => _avatarPath = path);
   }
 
+  Future<void> _showAvatarOptions() async {
+    final brand = context.assetraColors;
+    final hasAvatar = _avatarPath != null && _avatarPath!.isNotEmpty;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              0,
+              AppSpacing.lg,
+              AppSpacing.lg,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Profile Photo',
+                  style: Theme.of(sheetContext).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 6),
+                ListTile(
+                  leading: Icon(
+                    Icons.photo_library_rounded,
+                    color: brand.accentGreen,
+                  ),
+                  title: const Text('Choose from Gallery'),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _pickAvatar(fromCamera: false);
+                  },
+                ),
+                ListTile(
+                  leading: Icon(
+                    Icons.photo_camera_rounded,
+                    color: brand.accentGreen,
+                  ),
+                  title: const Text('Take Photo with Camera'),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _pickAvatar(fromCamera: true);
+                  },
+                ),
+                if (hasAvatar)
+                  ListTile(
+                    leading: const Icon(
+                      Icons.delete_outline_rounded,
+                      color: AssetraPalette.dangerCrimson,
+                    ),
+                    title: const Text(
+                      'Remove Photo',
+                      style: TextStyle(color: AssetraPalette.dangerCrimson),
+                    ),
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      setState(() => _avatarPath = null);
+                    },
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _saveProfile(AppUser user) async {
+    setState(() => _autoValidate = AutovalidateMode.onUserInteraction);
     if (!_formKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
     final parsedSkills = _skillsController.text
         .split(',')
         .map((s) => s.trim())
         .where((s) => s.isNotEmpty)
         .toList();
 
+    final hasAvatar = _avatarPath != null && _avatarPath!.isNotEmpty;
     final updated = user.copyWith(
       name: _nameController.text.trim(),
       phone: _phoneController.text.trim(),
@@ -81,7 +159,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       bio: _bioController.text.trim(),
       skills: parsedSkills,
       availability: _availability,
-      avatarPath: _avatarPath,
+      avatarPath: hasAvatar ? _avatarPath : null,
+      clearAvatar: !hasAvatar,
     );
 
     await ref.read(authControllerProvider.notifier).updateProfile(updated);
@@ -121,6 +200,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return SafeArea(
       child: Form(
         key: _formKey,
+        autovalidateMode: _autoValidate,
         child: ListView(
           padding: AppSpacing.screenPadding,
           children: [
@@ -163,7 +243,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               right: -4,
                               bottom: -4,
                               child: IconButton.filled(
-                                onPressed: () => _pickAvatar(fromCamera: false),
+                                tooltip: 'Manage profile photo',
+                                onPressed: _showAvatarOptions,
                                 style: IconButton.styleFrom(
                                   backgroundColor: AssetraPalette.gold,
                                   foregroundColor: AssetraPalette.forestDeep,
@@ -264,8 +345,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       keyboardType: TextInputType.phone,
                       decoration: const InputDecoration(
                         labelText: 'Phone / Contact',
+                        hintText: '+91 98765 43210',
                         prefixIcon: Icon(Icons.phone_outlined),
                       ),
+                      validator: AuthValidators.validatePhone,
                     ),
                     const SizedBox(height: 12),
                     TextFormField(
