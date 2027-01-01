@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -42,6 +43,26 @@ class ReportsScreen extends ConsumerWidget {
     final needStatusCounts = {
       for (final st in NeedStatus.values)
         st.label: needs.where((n) => n.status == st).length,
+    };
+
+    final conditionCounts = {
+      for (final cond in AssetCondition.values)
+        cond.label: assets.where((a) => a.condition == cond).length,
+    };
+
+    final needPriorityCounts = {
+      for (final p in NeedPriority.values)
+        p.label: needs.where((n) => n.priority == p).length,
+    };
+
+    final volunteerAvailabilityCounts = {
+      'Available Now': volunteers.where((v) => v.isAvailableNow).length,
+      'Busy / Scheduled': volunteers.where((v) => !v.isAvailableNow).length,
+    };
+
+    final activityStatusCounts = {
+      'Upcoming': activities.where((a) => !a.isCompleted).length,
+      'Completed': activities.where((a) => a.isCompleted).length,
     };
 
     return Scaffold(
@@ -114,6 +135,7 @@ class ReportsScreen extends ConsumerWidget {
               emptyMessage: 'Register community assets to visualize category distribution.',
               data: categoryCounts,
               barColor: AssetraPalette.forestPrimary,
+              onHeaderTap: () => context.go('/assets'),
             ),
             const SizedBox(height: 14),
             _BarChartCard(
@@ -121,6 +143,15 @@ class ReportsScreen extends ConsumerWidget {
               emptyMessage: 'Availability metrics update automatically as assets are added.',
               data: availabilityCounts,
               barColor: AssetraPalette.gold,
+              onHeaderTap: () => context.go('/assets'),
+            ),
+            const SizedBox(height: 14),
+            _BarChartCard(
+              title: 'Assets by Condition',
+              emptyMessage: 'Condition grading metrics appear once assets are registered.',
+              data: conditionCounts,
+              barColor: AssetraPalette.infoTeal,
+              onHeaderTap: () => context.go('/assets'),
             ),
             const SizedBox(height: 14),
             _BarChartCard(
@@ -128,6 +159,31 @@ class ReportsScreen extends ConsumerWidget {
               emptyMessage: 'Submit community needs to track open vs resolved progress.',
               data: needStatusCounts,
               barColor: AssetraPalette.sage,
+              onHeaderTap: () => context.push('/needs'),
+            ),
+            const SizedBox(height: 14),
+            _BarChartCard(
+              title: 'Community Requests by Priority',
+              emptyMessage: 'Priority charts update automatically as resident needs arrive.',
+              data: needPriorityCounts,
+              barColor: AssetraPalette.warningAmber,
+              onHeaderTap: () => context.push('/needs'),
+            ),
+            const SizedBox(height: 14),
+            _BarChartCard(
+              title: 'Volunteer Availability',
+              emptyMessage: 'Enrolled volunteers appear here with current readiness counts.',
+              data: volunteerAvailabilityCounts,
+              barColor: AssetraPalette.forestMid,
+              onHeaderTap: () => context.push('/volunteers'),
+            ),
+            const SizedBox(height: 14),
+            _BarChartCard(
+              title: 'Community Activities Status',
+              emptyMessage: 'Create neighborhood drives to track upcoming vs completed events.',
+              data: activityStatusCounts,
+              barColor: AssetraPalette.forestPrimary,
+              onHeaderTap: () => context.go('/activities'),
             ),
           ],
         ),
