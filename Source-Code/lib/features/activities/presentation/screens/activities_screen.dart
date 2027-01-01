@@ -10,6 +10,7 @@ import '../../../../widgets/animated_entrance.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../domain/entities/community_activity.dart';
 import '../providers/activity_provider.dart';
+import '../widgets/activity_card.dart';
 
 /// Community Activity Tracker to create, display, and join neighborhood drives
 /// and volunteer events.
@@ -344,126 +345,27 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen> {
               for (var i = 0; i < filtered.length; i++) ...[
                 AnimatedEntrance(
                   delay: Duration(milliseconds: 40 * i.clamp(0, 6)),
-                  child: _ActivityCard(
+                  offsetY: 0,
+                  child: ActivityCard(
                     activity: filtered[i],
-                    currentUserId: user?.id ?? 'guest',
-                    currentUserName: user?.name ?? 'Guest',
-                    canComplete: user != null &&
+                    isJoined:
+                        filtered[i].participantIds.contains(user?.id ?? 'guest'),
+                    canManage: user != null &&
                         (user.isAdmin || filtered[i].organizerId == user.id),
+                    onToggleJoin: () => ref
+                        .read(activityControllerProvider.notifier)
+                        .toggleParticipation(
+                          activityId: filtered[i].id,
+                          userId: user?.id ?? 'guest',
+                          userName: user?.name ?? 'Guest',
+                        ),
+                    onToggleComplete: () => ref
+                        .read(activityControllerProvider.notifier)
+                        .toggleCompleted(filtered[i].id),
                   ),
                 ),
-                const SizedBox(height: 12),
+                AppSpacing.vMd,
               ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ActivityCard extends ConsumerWidget {
-  const _ActivityCard({
-    required this.activity,
-    required this.currentUserId,
-    required this.currentUserName,
-    required this.canComplete,
-  });
-
-  final CommunityActivity activity;
-  final String currentUserId;
-  final String currentUserName;
-  final bool canComplete;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isJoined = activity.participantIds.contains(currentUserId);
-    final controller = ref.read(activityControllerProvider.notifier);
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Text(
-                    activity.title,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                StatusBadge(
-                  label: activity.isCompleted ? 'Completed' : 'Upcoming',
-                  color: activity.isCompleted
-                      ? AssetraPalette.sage
-                      : AssetraPalette.forestPrimary,
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              activity.description,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                StatusBadge(
-                  label: activity.category,
-                  color: AssetraPalette.gold,
-                ),
-                StatusBadge(
-                  label: DateFormat.yMMMd().format(activity.scheduledAt),
-                  color: AssetraPalette.forestMid,
-                  icon: Icons.calendar_today_rounded,
-                ),
-                StatusBadge(
-                  label: '${activity.participantIds.length} participants',
-                  color: AssetraPalette.sage,
-                  icon: Icons.groups_rounded,
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => controller.toggleParticipation(
-                      activityId: activity.id,
-                      userId: currentUserId,
-                      userName: currentUserName,
-                    ),
-                    icon: Icon(
-                      isJoined
-                          ? Icons.check_circle_rounded
-                          : Icons.how_to_reg_rounded,
-                      color: isJoined
-                          ? AssetraPalette.forestPrimary
-                          : AssetraPalette.gold,
-                    ),
-                    label: Text(isJoined ? 'Participating' : 'Participate'),
-                  ),
-                ),
-                if (canComplete) ...[
-                  const SizedBox(width: 10),
-                  IconButton.filledTonal(
-                    tooltip: activity.isCompleted ? 'Reopen event' : 'Mark completed',
-                    onPressed: () => controller.toggleCompleted(activity.id),
-                    icon: Icon(
-                      activity.isCompleted
-                          ? Icons.replay_rounded
-                          : Icons.task_alt_rounded,
-                    ),
-                  ),
-                ],
-              ],
-            ),
           ],
         ),
       ),
