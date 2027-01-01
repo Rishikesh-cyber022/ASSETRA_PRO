@@ -92,14 +92,20 @@ class _VolunteersScreenState extends ConsumerState<VolunteersScreen> {
       text: user?.phone.isNotEmpty == true ? user!.phone : (user?.email ?? ''),
     );
     String availability = AppConstants.normalizeSchedule(user?.availability);
-    bool availableNow = true;
+    final existingProfile = ref
+        .read(volunteerControllerProvider)
+        .where((v) => v.userId == user?.id)
+        .firstOrNull;
+    bool availableNow = existingProfile?.isAvailableNow ?? true;
+    var submittedOnce = false;
+    var isSaving = false;
 
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.sheet)),
       ),
       builder: (sheetContext) {
         return StatefulBuilder(
@@ -107,13 +113,16 @@ class _VolunteersScreenState extends ConsumerState<VolunteersScreen> {
             return SafeArea(
               child: Padding(
                 padding: EdgeInsets.fromLTRB(
-                  20,
+                  AppSpacing.xl,
                   4,
-                  20,
-                  MediaQuery.of(context).viewInsets.bottom + 24,
+                  AppSpacing.xl,
+                  MediaQuery.of(context).viewInsets.bottom + AppSpacing.xxl,
                 ),
                 child: Form(
                   key: formKey,
+                  autovalidateMode: submittedOnce
+                      ? AutovalidateMode.onUserInteraction
+                      : AutovalidateMode.disabled,
                   child: SingleChildScrollView(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -197,33 +206,54 @@ class _VolunteersScreenState extends ConsumerState<VolunteersScreen> {
                         ),
                         const SizedBox(height: 12),
                         FilledButton.icon(
-                          onPressed: () async {
-                            if (!formKey.currentState!.validate()) return;
-                            final profile = VolunteerProfile(
-                              id: 'vol_${user?.id ?? DateTime.now().microsecondsSinceEpoch}',
-                              userId: user?.id ?? 'guest',
-                              name: nameCtrl.text.trim(),
-                              skills: skillsCtrl.text
-                                  .split(',')
-                                  .map((e) => e.trim())
-                                  .where((e) => e.isNotEmpty)
-                                  .toList(),
-                              availability: availability,
-                              neighborhood: wardCtrl.text.trim(),
-                              contactInfo: contactCtrl.text.trim(),
-                              isAvailableNow: availableNow,
-                              activitiesCompleted: 0,
-                            );
-                            await ref
-                                .read(volunteerControllerProvider.notifier)
-                                .upsertVolunteer(profile);
-                            if (sheetContext.mounted) Navigator.of(sheetContext).pop();
-                          },
+                          onPressed: isSaving
+                              ? null
+                              : () async {
+                                  setModalState(() => submittedOnce = true);
+                                  if (!formKey.currentState!.validate()) return;
+                                  setModalState(() => isSaving = true);
+                                  final profile = VolunteerProfile(
+                                    id: existingProfile?.id ??
+                                        'vol_${user?.id ?? DateTime.now().microsecondsSinceEpoch}',
+                                    userId: user?.id ?? 'guest',
+                                    name: nameCtrl.text.trim(),
+                                    skills: skillsCtrl.text
+                                        .split(',')
+                                        .map((e) => e.trim())
+                                        .where((e) => e.isNotEmpty)
+                                        .toList(),
+                                    availability: availability,
+                                    neighborhood: wardCtrl.text.trim(),
+                                    contactInfo: contactCtrl.text.trim(),
+                                    isAvailableNow: availableNow,
+                                    activitiesCompleted:
+                                        existingProfile?.activitiesCompleted ?? 0,
+                                  );
+                                  await ref
+                                      .read(volunteerControllerProvider.notifier)
+                                      .upsertVolunteer(profile);
+                                  if (sheetContext.mounted) {
+                                    Navigator.of(sheetContext).pop();
+                                  }
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(this.context)
+                                      ..hideCurrentSnackBar()
+                                      ..showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            'Saved volunteer profile for ${profile.name}',
+                                          ),
+                                        ),
+                                      );
+                                  }
+                                },
                           icon: const Icon(
                             Icons.volunteer_activism_rounded,
                             color: AssetraPalette.goldBright,
                           ),
-                          label: const Text('Save Volunteer Profile'),
+                          label: Text(
+                            isSaving ? 'Saving...' : 'Save Volunteer Profile',
+                          ),
                         ),
                       ],
                     ),
@@ -306,6 +336,12 @@ class _VolunteersScreenState extends ConsumerState<VolunteersScreen> {
                 ),
                 label: const Text('Enroll'),
               ),
+            ),
+            AppSpacing.vMd,
+            _VolunteerSummaryStrip(
+              totalCount: volunteers.length,
+              availableCount: volunteers.where((v) => v.isAvailableNow).length,
+              skillCount: allSkills.length,
             ),
             AppSpacing.vMd,
             ValueListenableBuilder<TextEditingValue>(
@@ -434,6 +470,104 @@ class _VolunteersScreenState extends ConsumerState<VolunteersScreen> {
               ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _VolunteerSummaryStrip extends StatelessWidget {
+  const _VolunteerSummaryStrip({
+    required this.totalCount,
+    required this.availableCount,
+    required this.skillCount,
+  });
+
+  final int totalCount;
+  final int availableCount;
+  final int skillCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final brand = context.assetraColors;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: brand.cardSurface,
+        borderRadius: AppRadius.lgBorder,
+        border: Border.all(color: brand.cardBorder),
+        boxShadow: AssetraShadows.softCard(isDark: brand.isDark),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _VolStatBox(
+              label: 'Enrolled',
+              value: '$totalCount',
+              color: AssetraPalette.forestPrimary,
+            ),
+          ),
+          AppSpacing.hSm,
+          Expanded(
+            child: _VolStatBox(
+              label: 'Available',
+              value: '$availableCount',
+              color: AssetraPalette.gold,
+            ),
+          ),
+          AppSpacing.hSm,
+          Expanded(
+            child: _VolStatBox(
+              label: 'Skill Areas',
+              value: '$skillCount',
+              color: AssetraPalette.sage,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _VolStatBox extends StatelessWidget {
+  const _VolStatBox({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  final String label;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final brand = context.assetraColors;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: brand.isDark ? 0.18 : 0.08),
+        borderRadius: AppRadius.smBorder,
+      ),
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: brand.isDark ? AssetraPalette.ivory : color,
+                ),
+          ),
+          const SizedBox(height: 1),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: brand.mutedText,
+                  fontWeight: FontWeight.w700,
+                ),
+          ),
+        ],
       ),
     );
   }
