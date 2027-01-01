@@ -25,15 +25,43 @@ class CommunityMapScreen extends ConsumerStatefulWidget {
 
 class _CommunityMapScreenState extends ConsumerState<CommunityMapScreen> {
   final MapController _mapController = MapController();
+  final _searchController = TextEditingController();
   AssetCategory? _categoryFilter;
+  AssetAvailability? _availabilityFilter;
   CommunityAsset? _selectedAsset;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _clearMapFilters() {
+    setState(() {
+      _searchController.clear();
+      _categoryFilter = null;
+      _availabilityFilter = null;
+      _selectedAsset = null;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final assets = ref.watch(assetControllerProvider).assets;
-    final filtered = _categoryFilter == null
-        ? assets
-        : assets.where((a) => a.category == _categoryFilter).toList();
+    final tokens = _searchController.text
+        .trim()
+        .toLowerCase()
+        .split(RegExp(r'\s+'))
+        .where((t) => t.isNotEmpty)
+        .toList();
+    final filtered = assets.where((a) {
+      if (_categoryFilter != null && a.category != _categoryFilter) return false;
+      if (_availabilityFilter != null &&
+          a.availability != _availabilityFilter) {
+        return false;
+      }
+      return a.matchesSearchTokens(tokens);
+    }).toList();
     final syncState = ref.watch(connectivitySyncProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -53,6 +81,33 @@ class _CommunityMapScreenState extends ConsumerState<CommunityMapScreen> {
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
               child: widget.header!,
             ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+            child: ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _searchController,
+              builder: (context, value, _) {
+                return TextField(
+                  controller: _searchController,
+                  onChanged: (_) => setState(() => _selectedAsset = null),
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: 'Search map pins, locations, category...',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: value.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Clear map search',
+                            onPressed: () => setState(() {
+                              _searchController.clear();
+                              _selectedAsset = null;
+                            }),
+                            icon: const Icon(Icons.close_rounded),
+                          ),
+                  ),
+                );
+              },
+            ),
+          ),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -84,6 +139,61 @@ class _CommunityMapScreenState extends ConsumerState<CommunityMapScreen> {
                     ),
                   );
                 }),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: const Text('All Status'),
+                    selected: _availabilityFilter == null,
+                    showCheckmark: false,
+                    onSelected: (_) => setState(() {
+                      _availabilityFilter = null;
+                      _selectedAsset = null;
+                    }),
+                  ),
+                ),
+                ...AssetAvailability.values.map((av) {
+                  final selected = _availabilityFilter == av;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      avatar: Icon(
+                        assetAvailabilityIcon(av),
+                        size: 15,
+                        color: selected
+                            ? AssetraPalette.surfaceWhite
+                            : assetAvailabilityColor(av),
+                      ),
+                      label: Text(av.label),
+                      selected: selected,
+                      showCheckmark: false,
+                      onSelected: (_) => setState(() {
+                        _availabilityFilter = selected ? null : av;
+                        _selectedAsset = null;
+                      }),
+                    ),
+                  );
+                }),
+                if (_categoryFilter != null ||
+                    _availabilityFilter != null ||
+                    _searchController.text.trim().isNotEmpty)
+                  ActionChip(
+                    avatar: const Icon(
+                      Icons.filter_alt_off_rounded,
+                      size: 15,
+                      color: AssetraPalette.gold,
+                    ),
+                    label: const Text('Clear'),
+                    onPressed: _clearMapFilters,
+                  ),
               ],
             ),
           ),
