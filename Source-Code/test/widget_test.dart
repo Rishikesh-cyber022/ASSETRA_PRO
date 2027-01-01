@@ -1793,6 +1793,141 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('North Gate · GPS 11.018, 76.956'), findsNothing);
   });
+
+  testWidgets(
+      'Activities tracker supports event creation, participant roster sheet, status filters, completion, and organizer deletion',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final now = DateTime(2026, 12, 31, 16, 15);
+    final resident = AppUser(
+      id: 'org_1',
+      name: 'Neha Verma',
+      email: 'neha@assetra.org',
+      role: UserRole.resident,
+      createdAt: now,
+    );
+
+    SharedPreferences.setMockInitialValues({
+      'assetra_current_user_v2': jsonEncode(resident.toMap()),
+    });
+
+    await tester.pumpWidget(
+      const AssetraApp(
+        initialLocation: '/activities',
+        listenConnectivity: false,
+      ),
+    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+
+    // Open New Event modal, validate fields, then create a Water Audit event.
+    await tester.tap(find.text('New Event'));
+    await tester.pumpAndSettle();
+    expect(find.text('Create Community Activity'), findsOneWidget);
+
+    final publishBtn = find.widgetWithText(FilledButton, 'Publish Activity').last;
+    await tester.ensureVisible(publishBtn);
+    await tester.tap(publishBtn);
+    await tester.pumpAndSettle();
+    expect(find.text('Enter an activity title (3+ characters)'), findsOneWidget);
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Activity Title'),
+      'Monsoon Filter Flushing',
+    );
+    await tester.ensureVisible(find.text('Water Audit'));
+    await tester.tap(find.text('Water Audit'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(
+      find.widgetWithText(TextFormField, 'Venue / Asset Site'),
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Venue / Asset Site'),
+      'Ward 2 Cistern',
+    );
+
+    await tester.ensureVisible(
+      find.widgetWithText(TextFormField, 'Agenda & Tools Needed'),
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Agenda & Tools Needed'),
+      'Flush gravel filter beds and test valve seals.',
+    );
+
+    await tester.ensureVisible(publishBtn);
+    await tester.tap(publishBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Monsoon Filter Flushing'), findsOneWidget);
+    expect(find.text('Ward 2 Cistern'), findsOneWidget);
+
+    // Open participants roster sheet and verify Organizer tag.
+    final actScroll = find.byType(Scrollable).first;
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('1 participants'),
+      160,
+      scrollable: actScroll,
+    );
+    await Scrollable.ensureVisible(
+      tester.element(find.text('1 participants')),
+      alignment: 0.5,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1 participants'));
+    await tester.pumpAndSettle();
+    expect(find.text('Participants (1)'), findsOneWidget);
+    expect(find.text('Neha Verma'), findsOneWidget);
+    expect(find.text('Organizer'), findsOneWidget);
+
+    // Dismiss bottom sheet by tapping barrier at top.
+    await tester.tapAt(const Offset(20, 40));
+    await tester.pumpAndSettle();
+
+    // Mark event completed and verify Completed filter tab shows it.
+    await Scrollable.ensureVisible(
+      tester.element(find.byTooltip('Mark completed')),
+      alignment: 0.5,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Mark completed'));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Completed (1)'),
+      -200,
+      scrollable: actScroll,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Completed (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Monsoon Filter Flushing'), findsOneWidget);
+
+    // Organizer can delete event with confirmation dialog.
+    await tester.scrollUntilVisible(
+      find.byTooltip('Delete event'),
+      160,
+      scrollable: actScroll,
+    );
+    await Scrollable.ensureVisible(
+      tester.element(find.byTooltip('Delete event')),
+      alignment: 0.5,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Delete event'));
+    await tester.pumpAndSettle();
+    expect(find.text('Remove Event?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('No matching activities'), findsOneWidget);
+  });
 }
 
 class _StubImagePickerService extends ImagePickerService {
