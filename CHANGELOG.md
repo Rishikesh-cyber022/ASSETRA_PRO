@@ -4,6 +4,25 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [2ff916a] - 2027-01-01 10:57:08 IST
+
+- **Progression**: `4aebb47` --> `ce4153d` --> `2ff916a` (3 follow-up engineering commits: `31b9ab0`, `83e7f40`, `2ff916a`)
+- **Old Commit Hash**: `4aebb47` (changelog commit: `ce4153d`)
+- **New Commit Hash**: `2ff916a`
+- **Timestamp (IST)**: `2027-01-01 10:57:08 IST`
+- **Commit Message**: `test(sync,profile): verify lastSyncedAt persistence and controller re-seeding on account switch`
+
+### Progression Summary
+Added persistent `lastSyncedAt` storage (`assetra_last_synced_at_v1`) in `ConnectivitySyncController` (`connectivity_sync_service.dart`), loading saved timestamps across app restarts and updating the timestamp only when items actually synchronize (`31b9ab0`).
+Updated `ProfileScreen` (`profile_screen.dart`) to track `_seededUserId` and key `DropdownButtonFormField` per user ID so form inputs, availability schedule, and avatar state automatically re-seed on account switch (`83e7f40`).
+Added unit and widget test coverage for `lastSyncedAt` persistence and live account switching in `widget_test.dart` (`2ff916a`), bringing the suite to 32 passing tests with zero `flutter analyze` issues.
+
+### Keylogger Report
+Verified that session log files including `setup/keylogger/Windows/logs/2026-12-31__15-02-53.log` through `setup/keylogger/Windows/logs/2027-01-01__01-23-37.log` exist in the repository.
+In accordance with `setup/AGENTS.md` rules, keylogger log contents were not read or inspected.
+
+---
+
 ## [4aebb47] - 2027-01-01 10:46:34 IST
 
 - **Progression**: `40bdb13` --> `29b2eeb` --> `4aebb47` (46 engineering commits across audit & verification tracks)
