@@ -293,12 +293,25 @@ class _CommunityMapScreenState extends ConsumerState<CommunityMapScreen> {
                       top: 12,
                       right: 12,
                       child: FloatingActionButton.small(
+                        tooltip: 'Fit filtered markers on map',
                         heroTag: 'map-recenter',
                         backgroundColor: AssetraPalette.surfaceWhite,
                         foregroundColor: AssetraPalette.forestPrimary,
                         onPressed: () {
                           try {
-                            _mapController.move(center, 13.5);
+                            if (filtered.length >= 2) {
+                              _mapController.fitCamera(
+                                CameraFit.coordinates(
+                                  coordinates: filtered
+                                      .map((a) => LatLng(a.latitude, a.longitude))
+                                      .toList(),
+                                  padding: const EdgeInsets.all(48),
+                                  maxZoom: 15,
+                                ),
+                              );
+                            } else {
+                              _mapController.move(center, 13.5);
+                            }
                           } catch (_) {}
                         },
                         child: const Icon(Icons.my_location_rounded),
@@ -313,30 +326,44 @@ class _CommunityMapScreenState extends ConsumerState<CommunityMapScreen> {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(
-                                  Icons.add_location_alt_rounded,
+                                Icon(
+                                  assets.isEmpty
+                                      ? Icons.add_location_alt_rounded
+                                      : Icons.filter_alt_off_rounded,
                                   size: 38,
                                   color: AssetraPalette.gold,
                                 ),
                                 const SizedBox(height: 10),
                                 Text(
-                                  'No geotagged assets yet',
+                                  assets.isEmpty
+                                      ? 'No geotagged assets yet'
+                                      : 'No pins match current filters',
                                   style: Theme.of(context).textTheme.titleMedium,
                                 ),
                                 const SizedBox(height: 6),
                                 Text(
-                                  'Register a community asset with coordinates to pin it on the neighborhood map.',
+                                  assets.isEmpty
+                                      ? 'Register a community asset with coordinates to pin it on the neighborhood map.'
+                                      : 'Clear search or status/category filters to view registered assets on the map.',
                                   textAlign: TextAlign.center,
                                   style: Theme.of(context).textTheme.bodySmall,
                                 ),
                                 const SizedBox(height: 14),
                                 FilledButton.icon(
-                                  onPressed: () => context.push('/assets/new'),
-                                  icon: const Icon(
-                                    Icons.add_location_rounded,
+                                  onPressed: assets.isEmpty
+                                      ? () => context.push('/assets/new')
+                                      : _clearMapFilters,
+                                  icon: Icon(
+                                    assets.isEmpty
+                                        ? Icons.add_location_rounded
+                                        : Icons.filter_alt_off_rounded,
                                     color: AssetraPalette.goldBright,
                                   ),
-                                  label: const Text('Pin New Asset'),
+                                  label: Text(
+                                    assets.isEmpty
+                                        ? 'Pin New Asset'
+                                        : 'Clear Map Filters',
+                                  ),
                                 ),
                               ],
                             ),
