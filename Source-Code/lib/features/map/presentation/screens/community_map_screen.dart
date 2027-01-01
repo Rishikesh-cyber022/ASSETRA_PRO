@@ -126,14 +126,23 @@ class _CommunityMapScreenState extends ConsumerState<CommunityMapScreen> {
                   ),
                 ),
                 ...AssetCategory.values.map((category) {
+                  final selected = _categoryFilter == category;
+                  final count = assets.where((a) => a.category == category).length;
                   return Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: ChoiceChip(
-                      label: Text(category.label),
-                      selected: _categoryFilter == category,
+                      avatar: Icon(
+                        assetCategoryIcon(category),
+                        size: 16,
+                        color: selected
+                            ? AssetraPalette.surfaceWhite
+                            : assetCategoryColor(category),
+                      ),
+                      label: Text('${category.label} ($count)'),
+                      selected: selected,
                       showCheckmark: false,
                       onSelected: (_) => setState(() {
-                        _categoryFilter = category;
+                        _categoryFilter = selected ? null : category;
                         _selectedAsset = null;
                       }),
                     ),
@@ -279,14 +288,24 @@ class _CommunityMapScreenState extends ConsumerState<CommunityMapScreen> {
                     Positioned(
                       top: 12,
                       left: 12,
-                      child: StatusBadge(
-                        label: syncState.isOnline
-                            ? '${filtered.length} Geotagged Assets'
-                            : 'Offline Map Canvas · ${filtered.length} Pins',
-                        color: AssetraPalette.forestPrimary,
-                        icon: syncState.isOnline
-                            ? Icons.map_rounded
-                            : Icons.cloud_off_rounded,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? AssetraPalette.forestDeep.withValues(alpha: 0.9)
+                              : AssetraPalette.surfaceWhite.withValues(alpha: 0.92),
+                          borderRadius: AppRadius.pillBorder,
+                        ),
+                        child: StatusBadge(
+                          label: syncState.isOnline
+                              ? '${filtered.length} Geotagged Assets'
+                              : 'Offline Map Canvas · ${filtered.length} Pins',
+                          color: isDark
+                              ? AssetraPalette.darkPrimaryMint
+                              : AssetraPalette.forestPrimary,
+                          icon: syncState.isOnline
+                              ? Icons.map_rounded
+                              : Icons.cloud_off_rounded,
+                        ),
                       ),
                     ),
                     Positioned(
@@ -295,8 +314,12 @@ class _CommunityMapScreenState extends ConsumerState<CommunityMapScreen> {
                       child: FloatingActionButton.small(
                         tooltip: 'Fit filtered markers on map',
                         heroTag: 'map-recenter',
-                        backgroundColor: AssetraPalette.surfaceWhite,
-                        foregroundColor: AssetraPalette.forestPrimary,
+                        backgroundColor: isDark
+                            ? AssetraPalette.darkCard
+                            : AssetraPalette.surfaceWhite,
+                        foregroundColor: isDark
+                            ? AssetraPalette.goldBright
+                            : AssetraPalette.forestPrimary,
                         onPressed: () {
                           try {
                             if (filtered.length >= 2) {
