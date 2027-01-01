@@ -144,11 +144,13 @@ class _SummaryBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final brand = context.assetraColors;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(16),
+        color: brand.subtleSurface,
+        borderRadius: AppRadius.mdBorder,
+        border: Border.all(color: brand.cardBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -156,11 +158,17 @@ class _SummaryBox extends StatelessWidget {
           Text(
             value,
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: AssetraPalette.forestPrimary,
+                  color: brand.accentGreen,
+                  fontWeight: FontWeight.w800,
                 ),
           ),
           const SizedBox(height: 2),
-          Text(label, style: Theme.of(context).textTheme.bodySmall),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
         ],
       ),
     );
@@ -173,30 +181,58 @@ class _BarChartCard extends StatelessWidget {
     required this.emptyMessage,
     required this.data,
     required this.barColor,
+    this.onHeaderTap,
   });
 
   final String title;
   final String emptyMessage;
   final Map<String, int> data;
   final Color barColor;
+  final VoidCallback? onHeaderTap;
 
   @override
   Widget build(BuildContext context) {
+    final brand = context.assetraColors;
     final total = data.values.fold<int>(0, (sum, v) => sum + v);
     final maxVal = data.values.fold<int>(0, (m, v) => v > m ? v : m);
 
-    return Card(
+    return Container(
+      decoration: BoxDecoration(
+        color: brand.cardSurface,
+        borderRadius: AppRadius.lgBorder,
+        border: Border.all(color: brand.cardBorder),
+        boxShadow: AssetraShadows.softCard(isDark: brand.isDark),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(AppSpacing.card),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
                 Expanded(
-                  child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+                  child: Text(
+                    title,
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w800),
+                  ),
                 ),
                 StatusBadge(label: 'Total: $total', color: barColor),
+                if (onHeaderTap != null) ...[
+                  const SizedBox(width: 4),
+                  IconButton(
+                    tooltip: 'Open module',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: onHeaderTap,
+                    icon: Icon(
+                      Icons.open_in_new_rounded,
+                      size: 17,
+                      color: brand.mutedText,
+                    ),
+                  ),
+                ],
               ],
             ),
             const SizedBox(height: 14),
@@ -214,6 +250,8 @@ class _BarChartCard extends StatelessWidget {
                           Expanded(
                             child: Text(
                               entry.key,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 fontWeight: FontWeight.w600,
                                 fontSize: 13,
@@ -221,19 +259,21 @@ class _BarChartCard extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            '${entry.value}',
-                            style: const TextStyle(fontWeight: FontWeight.w800),
+                            '${entry.value} (${((entry.value / total) * 100).round()}%)',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12.5,
+                            ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 5),
                       ClipRRect(
-                        borderRadius: BorderRadius.circular(999),
+                        borderRadius: AppRadius.pillBorder,
                         child: LinearProgressIndicator(
                           minHeight: 8,
                           value: maxVal == 0 ? 0 : entry.value / maxVal,
-                          backgroundColor:
-                              Theme.of(context).colorScheme.surfaceContainer,
+                          backgroundColor: brand.subtleSurface,
                           valueColor: AlwaysStoppedAnimation<Color>(barColor),
                         ),
                       ),
