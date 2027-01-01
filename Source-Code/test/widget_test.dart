@@ -2264,6 +2264,127 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Community Activities Status'), findsOneWidget);
   });
+
+  testWidgets(
+      'AdminDashboardScreen restricts non-admins, filters tabs with search, and confirms destructive deletes',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final now = DateTime(2026, 12, 31, 17, 25);
+    final resident = AppUser(
+      id: 'res_only',
+      name: 'Maya Rao',
+      email: 'maya@assetra.org',
+      role: UserRole.resident,
+      createdAt: now,
+    );
+
+    SharedPreferences.setMockInitialValues({
+      'assetra_current_user_v2': jsonEncode(resident.toMap()),
+    });
+
+    await tester.pumpWidget(
+      const AssetraApp(
+        key: ValueKey('admin-session'),
+        initialLocation: '/admin',
+        listenConnectivity: false,
+      ),
+    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+    expect(find.text('Administrator Access Required'), findsOneWidget);
+
+    // Switch to Admin account with users, assets, needs, and events.
+    final admin = AppUser(
+      id: 'adm_1',
+      name: 'Vikram Dev',
+      email: 'vikram@assetra.org',
+      role: UserRole.admin,
+      createdAt: now,
+    );
+    final seededAsset = CommunityAsset(
+      id: 'adm_ast_1',
+      name: 'Ward 5 Rain Tank',
+      category: AssetCategory.waterAndSanitation,
+      description: 'Public 10kL rainwater reservoir.',
+      locationName: 'North Plaza',
+      latitude: 11.01,
+      longitude: 76.95,
+      condition: AssetCondition.good,
+      availability: AssetAvailability.available,
+      ownerId: 'res_only',
+      ownerName: 'Maya Rao',
+      updatedAt: now,
+    );
+    final seededNeed = CommunityNeed(
+      id: 'adm_nd_1',
+      title: 'Fix Plaza Tap',
+      category: 'Water & Drainage',
+      description: 'Tap handle snapped.',
+      locationName: 'North Plaza',
+      priority: NeedPriority.high,
+      status: NeedStatus.open,
+      requesterId: 'res_only',
+      requesterName: 'Maya Rao',
+      createdAt: now,
+    );
+
+    SharedPreferences.setMockInitialValues({
+      'assetra_current_user_v2': jsonEncode(admin.toMap()),
+      'assetra_registered_users_v2':
+          jsonEncode([admin.toMap(), resident.toMap()]),
+      'assetra_community_assets_v1': jsonEncode([seededAsset.toMap()]),
+      'assetra_community_needs_v1': jsonEncode([seededNeed.toMap()]),
+    });
+
+    await tester.pumpWidget(
+      const AssetraApp(
+        key: ValueKey('admin-session-authenticated'),
+        initialLocation: '/admin',
+        listenConnectivity: false,
+      ),
+    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Admin Control Centre'), findsOneWidget);
+    expect(find.text('Vikram Dev'), findsOneWidget);
+    expect(find.text('Maya Rao'), findsOneWidget);
+
+    // Search filters users cleanly and Clear admin search restores all.
+    await tester.enterText(find.byType(TextField), 'maya');
+    await tester.pumpAndSettle();
+    expect(find.text('Maya Rao'), findsOneWidget);
+    expect(find.text('Vikram Dev'), findsNothing);
+    await tester.tap(find.byTooltip('Clear admin search'));
+    await tester.pumpAndSettle();
+
+    // Switch to Assets tab and test confirmed deletion.
+    final segBar = find.byType(SegmentedButton<int>);
+    await tester.tap(find.descendant(of: segBar, matching: find.text('Assets')));
+    await tester.pumpAndSettle();
+    expect(find.text('Ward 5 Rain Tank'), findsOneWidget);
+    await tester.tap(find.byTooltip('Delete asset'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete Asset?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('No assets to moderate'), findsOneWidget);
+
+    // Switch to Needs tab and confirm delete need.
+    await tester.tap(find.descendant(of: segBar, matching: find.text('Needs')));
+    await tester.pumpAndSettle();
+    expect(find.text('Fix Plaza Tap'), findsOneWidget);
+    await tester.tap(find.byTooltip('Delete need'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete Request?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('No community requests'), findsOneWidget);
+  });
 }
 
 class _StubImagePickerService extends ImagePickerService {
