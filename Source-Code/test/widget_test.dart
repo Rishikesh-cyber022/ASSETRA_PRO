@@ -2165,6 +2165,105 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Unread (0)'), findsOneWidget);
   });
+
+  testWidgets(
+      'ReportsScreen displays live Condition, Priority, Volunteer, and Activity charts with percentage shares',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final now = DateTime(2026, 12, 31, 17, 15);
+    final seededAssets = [
+      CommunityAsset(
+        id: 'rep_a1',
+        name: 'East Rain Tank',
+        category: AssetCategory.waterAndSanitation,
+        description: 'Drinking water storage reservoir.',
+        locationName: 'East Plaza',
+        latitude: 11.01,
+        longitude: 76.95,
+        condition: AssetCondition.excellent,
+        availability: AssetAvailability.available,
+        ownerId: 'u1',
+        ownerName: 'Riya',
+        updatedAt: now,
+      ),
+      CommunityAsset(
+        id: 'rep_a2',
+        name: 'South Tool Shed',
+        category: AssetCategory.toolsAndEquipment,
+        description: 'Neighborhood tools cabinet.',
+        locationName: 'South Gate',
+        latitude: 11.02,
+        longitude: 76.96,
+        condition: AssetCondition.good,
+        availability: AssetAvailability.reserved,
+        ownerId: 'u2',
+        ownerName: 'Arun',
+        updatedAt: now,
+      ),
+    ];
+    final seededNeeds = [
+      CommunityNeed(
+        id: 'rep_n1',
+        title: 'Gate Lighting Check',
+        category: 'Street Lighting',
+        description: 'Inspect walkway lamp timer.',
+        locationName: 'East Plaza',
+        priority: NeedPriority.urgent,
+        status: NeedStatus.open,
+        requesterId: 'u1',
+        requesterName: 'Riya',
+        createdAt: now,
+      ),
+    ];
+
+    SharedPreferences.setMockInitialValues({
+      'assetra_community_assets_v1':
+          jsonEncode(seededAssets.map((a) => a.toMap()).toList()),
+      'assetra_community_needs_v1':
+          jsonEncode(seededNeeds.map((n) => n.toMap()).toList()),
+    });
+
+    await tester.pumpWidget(
+      const AssetraApp(
+        initialLocation: '/reports',
+        listenConnectivity: false,
+      ),
+    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+
+    final repScroll = find.byType(Scrollable).first;
+    expect(find.text('1 (50%)'), findsAtLeastNWidgets(1));
+
+    await tester.scrollUntilVisible(
+      find.text('Assets by Condition'),
+      180,
+      scrollable: repScroll,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Assets by Condition'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Community Requests by Priority'),
+      180,
+      scrollable: repScroll,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Community Requests by Priority'), findsOneWidget);
+    expect(find.text('1 (100%)'), findsAtLeastNWidgets(1));
+
+    await tester.scrollUntilVisible(
+      find.text('Community Activities Status'),
+      180,
+      scrollable: repScroll,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Community Activities Status'), findsOneWidget);
+  });
 }
 
 class _StubImagePickerService extends ImagePickerService {
