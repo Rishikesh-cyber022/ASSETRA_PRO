@@ -55,9 +55,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     _neighborhoodController.text = user.neighborhood;
     _bioController.text = user.bio;
     _skillsController.text = user.skills.join(', ');
-    _availability = _availabilityOptions.contains(user.availability)
-        ? user.availability
-        : _availabilityOptions.first;
+    _availability = AppConstants.normalizeSchedule(user.availability);
     _avatarPath = user.avatarPath;
   }
 
