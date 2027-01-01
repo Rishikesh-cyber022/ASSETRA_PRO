@@ -22,7 +22,35 @@ class ActivitiesScreen extends ConsumerStatefulWidget {
   ConsumerState<ActivitiesScreen> createState() => _ActivitiesScreenState();
 }
 
+enum _ActivityStatusFilter {
+  all,
+  upcoming,
+  completed;
+
+  String get label => switch (this) {
+        _ActivityStatusFilter.all => 'All',
+        _ActivityStatusFilter.upcoming => 'Upcoming',
+        _ActivityStatusFilter.completed => 'Completed',
+      };
+}
+
 class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen> {
+  final _searchController = TextEditingController();
+  _ActivityStatusFilter _statusFilter = _ActivityStatusFilter.all;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _clearFilters() {
+    setState(() {
+      _searchController.clear();
+      _statusFilter = _ActivityStatusFilter.all;
+    });
+  }
+
   void _openCreateActivitySheet() {
     final formKey = GlobalKey<FormState>();
     final titleCtrl = TextEditingController();
@@ -176,6 +204,37 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen> {
   Widget build(BuildContext context) {
     final activities = ref.watch(activityControllerProvider);
     final user = ref.watch(authControllerProvider).user;
+    final tokens = _searchController.text
+        .trim()
+        .toLowerCase()
+        .split(RegExp(r'\s+'))
+        .where((t) => t.isNotEmpty)
+        .toList();
+
+    final filtered = activities.where((act) {
+      if (_statusFilter == _ActivityStatusFilter.upcoming && act.isCompleted) {
+        return false;
+      }
+      if (_statusFilter == _ActivityStatusFilter.completed && !act.isCompleted) {
+        return false;
+      }
+      if (tokens.isNotEmpty) {
+        final index = [
+          act.title,
+          act.category,
+          act.locationName,
+          act.organizerName,
+          act.description,
+        ].join(' ').toLowerCase();
+        for (final token in tokens) {
+          if (!index.contains(token)) return false;
+        }
+      }
+      return true;
+    }).toList();
+
+    final hasFilters = _searchController.text.trim().isNotEmpty ||
+        _statusFilter != _ActivityStatusFilter.all;
 
     return Scaffold(
       appBar: widget.header == null
@@ -192,7 +251,7 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen> {
             AssetraSectionHeader(
               title: 'Community Activity Tracker',
               subtitle:
-                  '${activities.length} logged events & participation drives',
+                  '${filtered.length} of ${activities.length} logged events & drives',
               trailing: FilledButton.icon(
                 onPressed: _openCreateActivitySheet,
                 style: FilledButton.styleFrom(
@@ -207,26 +266,90 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen> {
                 label: const Text('New Event'),
               ),
             ),
+            AppSpacing.vMd,
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _searchController,
+              builder: (context, value, _) {
+                return TextField(
+                  controller: _searchController,
+                  onChanged: (_) => setState(() {}),
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: 'Search drives, venues, categories...',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: value.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Clear activity search',
+                            onPressed: () =>
+                                setState(() => _searchController.clear()),
+                            icon: const Icon(Icons.close_rounded),
+                          ),
+                  ),
+                );
+              },
+            ),
+            AppSpacing.vMd,
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  ..._ActivityStatusFilter.values.map((filter) {
+                    final count = switch (filter) {
+                      _ActivityStatusFilter.all => activities.length,
+                      _ActivityStatusFilter.upcoming =>
+                        activities.where((a) => !a.isCompleted).length,
+                      _ActivityStatusFilter.completed =>
+                        activities.where((a) => a.isCompleted).length,
+                    };
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text('${filter.label} ($count)'),
+                        selected: _statusFilter == filter,
+                        showCheckmark: false,
+                        onSelected: (_) => setState(() => _statusFilter = filter),
+                      ),
+                    );
+                  }),
+                  if (hasFilters)
+                    ActionChip(
+                      avatar: const Icon(
+                        Icons.filter_alt_off_rounded,
+                        size: 15,
+                        color: AssetraPalette.gold,
+                      ),
+                      label: const Text('Clear'),
+                      onPressed: _clearFilters,
+                    ),
+                ],
+              ),
+            ),
             AppSpacing.vLg,
-            if (activities.isEmpty)
+            if (filtered.isEmpty)
               EmptyStateCard(
-                icon: Icons.event_available_outlined,
-                title: 'No community activities scheduled',
-                message:
-                    'Schedule an asset inspection drive, rainwater workshop, or neighborhood clean-up and track volunteer participation.',
-                actionLabel: 'Create Activity',
-                onAction: _openCreateActivitySheet,
+                icon: hasFilters
+                    ? Icons.filter_alt_off_rounded
+                    : Icons.event_available_outlined,
+                title: hasFilters
+                    ? 'No matching activities'
+                    : 'No community activities scheduled',
+                message: hasFilters
+                    ? 'Try clearing your search or switching between Upcoming and Completed drives.'
+                    : 'Schedule an asset inspection drive, rainwater workshop, or neighborhood clean-up and track volunteer participation.',
+                actionLabel: hasFilters ? 'Clear Filters' : 'Create Activity',
+                onAction: hasFilters ? _clearFilters : _openCreateActivitySheet,
               )
             else
-              for (var i = 0; i < activities.length; i++) ...[
+              for (var i = 0; i < filtered.length; i++) ...[
                 AnimatedEntrance(
                   delay: Duration(milliseconds: 40 * i.clamp(0, 6)),
                   child: _ActivityCard(
-                    activity: activities[i],
+                    activity: filtered[i],
                     currentUserId: user?.id ?? 'guest',
                     currentUserName: user?.name ?? 'Guest',
                     canComplete: user != null &&
-                        (user.isAdmin || activities[i].organizerId == user.id),
+                        (user.isAdmin || filtered[i].organizerId == user.id),
                   ),
                 ),
                 const SizedBox(height: 12),
