@@ -356,39 +356,109 @@ class _CommunityMapScreenState extends ConsumerState<CommunityMapScreen> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Expanded(
-                                      child: Text(
-                                        _selectedAsset!.name,
-                                        style: Theme.of(context).textTheme.titleMedium,
+                                    Container(
+                                      padding: const EdgeInsets.all(9),
+                                      decoration: BoxDecoration(
+                                        color: assetCategoryColor(
+                                          _selectedAsset!.category,
+                                        ).withValues(alpha: isDark ? 0.24 : 0.14),
+                                        borderRadius: AppRadius.smBorder,
+                                      ),
+                                      child: Icon(
+                                        assetCategoryIcon(
+                                          _selectedAsset!.category,
+                                        ),
+                                        size: 20,
+                                        color: assetCategoryColor(
+                                          _selectedAsset!.category,
+                                        ),
                                       ),
                                     ),
-                                    StatusBadge(
-                                      label: _selectedAsset!.availability.label,
-                                      color: AssetraPalette.forestPrimary,
+                                    AppSpacing.hMd,
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            _selectedAsset!.name,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .titleMedium
+                                                ?.copyWith(
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            '${_selectedAsset!.locationName} · GPS ${_selectedAsset!.latitude.toStringAsFixed(3)}, ${_selectedAsset!.longitude.toStringAsFixed(3)}',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodySmall,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: 'Close pin preview',
+                                      visualDensity: VisualDensity.compact,
+                                      onPressed: () =>
+                                          setState(() => _selectedAsset = null),
+                                      icon: const Icon(Icons.close_rounded),
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${_selectedAsset!.category.label} · ${_selectedAsset!.locationName}',
-                                  style: Theme.of(context).textTheme.bodySmall,
+                                AppSpacing.vSm,
+                                Wrap(
+                                  spacing: AppSpacing.xs,
+                                  runSpacing: AppSpacing.xs,
+                                  children: [
+                                    StatusBadge(
+                                      label: _selectedAsset!.availability.label,
+                                      icon: assetAvailabilityIcon(
+                                        _selectedAsset!.availability,
+                                      ),
+                                      color: assetAvailabilityColor(
+                                        _selectedAsset!.availability,
+                                      ),
+                                    ),
+                                    StatusBadge(
+                                      label:
+                                          'Condition: ${_selectedAsset!.condition.label}',
+                                      color: assetConditionColor(
+                                        _selectedAsset!.condition,
+                                      ),
+                                    ),
+                                    StatusBadge(
+                                      label: _selectedAsset!.ownerName,
+                                      icon: Icons.person_outline_rounded,
+                                      color: AssetraPalette.sage,
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(height: 10),
+                                AppSpacing.vMd,
                                 Row(
                                   children: [
                                     Expanded(
                                       child: OutlinedButton(
-                                        onPressed: () =>
-                                            setState(() => _selectedAsset = null),
+                                        onPressed: () => setState(
+                                          () => _selectedAsset = null,
+                                        ),
                                         child: const Text('Dismiss'),
                                       ),
                                     ),
                                     const SizedBox(width: 10),
                                     Expanded(
                                       child: FilledButton(
-                                        onPressed: () => context
-                                            .push('/assets/${_selectedAsset!.id}'),
+                                        onPressed: () => context.push(
+                                          '/assets/${_selectedAsset!.id}',
+                                        ),
                                         child: const Text('Open Details'),
                                       ),
                                     ),
