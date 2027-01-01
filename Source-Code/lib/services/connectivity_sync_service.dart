@@ -92,6 +92,7 @@ class ConnectivitySyncController extends StateNotifier<SyncState> {
         super(const SyncState());
 
   static const _queueKey = 'assetra_pending_sync_queue_v1';
+  static const _lastSyncedKey = 'assetra_last_synced_at_v1';
 
   final LocalStorageService _storage;
   final FirebaseService _firebase;
@@ -99,8 +100,12 @@ class ConnectivitySyncController extends StateNotifier<SyncState> {
 
   Future<void> initialize({bool listenToPlatform = true}) async {
     final stored = await _storage.readMapList(_queueKey);
+    final rawLastSynced = await _storage.readString(_lastSyncedKey);
+    final persistedLastSynced =
+        rawLastSynced != null ? DateTime.tryParse(rawLastSynced) : null;
     state = state.copyWith(
       pending: stored.map(SyncOperation.fromMap).toList(),
+      lastSyncedAt: persistedLastSynced,
     );
 
     if (!listenToPlatform) return;
@@ -170,14 +175,16 @@ class ConnectivitySyncController extends StateNotifier<SyncState> {
       final firestore = _firebase.firestore;
       if (firestore == null) {
         // Offline-first local mode: mark pending items reconciled locally.
+        final now = DateTime.now();
         syncedCount = state.pending.length;
         state = state.copyWith(
           pending: const [],
           isSyncing: false,
-          lastSyncedAt: DateTime.now(),
+          lastSyncedAt: now,
           clearError: true,
         );
         await _storage.writeMapList(_queueKey, const []);
+        await _storage.writeString(_lastSyncedKey, now.toIso8601String());
         return syncedCount;
       }
 
@@ -198,10 +205,11 @@ class ConnectivitySyncController extends StateNotifier<SyncState> {
         }
       }
 
+      final syncedAt = syncedCount > 0 ? DateTime.now() : state.lastSyncedAt;
       state = state.copyWith(
         pending: remaining,
         isSyncing: false,
-        lastSyncedAt: DateTime.now(),
+        lastSyncedAt: syncedAt,
         lastError: syncFailure,
         clearError: syncFailure == null,
       );
@@ -209,6 +217,9 @@ class ConnectivitySyncController extends StateNotifier<SyncState> {
         _queueKey,
         remaining.map((item) => item.toMap()).toList(),
       );
+      if (syncedCount > 0 && syncedAt != null) {
+        await _storage.writeString(_lastSyncedKey, syncedAt.toIso8601String());
+      }
       return syncedCount;
     } finally {
       if (state.isSyncing) {
