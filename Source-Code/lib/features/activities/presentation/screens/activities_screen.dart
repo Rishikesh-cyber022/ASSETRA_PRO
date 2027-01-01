@@ -97,7 +97,16 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen> {
     final locCtrl = TextEditingController();
     final descCtrl = TextEditingController();
     String category = 'Maintenance Drive';
-    DateTime scheduled = DateTime.now().add(const Duration(days: 2));
+    final defaultBase = DateTime.now().add(const Duration(days: 2));
+    DateTime scheduled = DateTime(
+      defaultBase.year,
+      defaultBase.month,
+      defaultBase.day,
+      9,
+      0,
+    );
+    var submittedOnce = false;
+    var isSaving = false;
 
     const categories = [
       'Maintenance Drive',
@@ -112,7 +121,7 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen> {
       isScrollControlled: true,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.sheet)),
       ),
       builder: (sheetContext) {
         return StatefulBuilder(
@@ -120,13 +129,16 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen> {
             return SafeArea(
               child: Padding(
                 padding: EdgeInsets.fromLTRB(
-                  20,
+                  AppSpacing.xl,
                   4,
-                  20,
-                  MediaQuery.of(context).viewInsets.bottom + 24,
+                  AppSpacing.xl,
+                  MediaQuery.of(context).viewInsets.bottom + AppSpacing.xxl,
                 ),
                 child: Form(
                   key: formKey,
+                  autovalidateMode: submittedOnce
+                      ? AutovalidateMode.onUserInteraction
+                      : AutovalidateMode.disabled,
                   child: SingleChildScrollView(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -136,97 +148,184 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen> {
                           'Create Community Activity',
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
-                        const SizedBox(height: 14),
+                        AppSpacing.vMd,
                         TextFormField(
                           controller: titleCtrl,
+                          textInputAction: TextInputAction.next,
+                          textCapitalization: TextCapitalization.sentences,
                           decoration: const InputDecoration(
                             labelText: 'Activity Title',
                             hintText: 'e.g., Community Rain Tank Cleaning',
                             prefixIcon: Icon(Icons.event_note_rounded),
                           ),
-                          validator: (v) =>
-                              (v == null || v.trim().length < 3) ? 'Enter title' : null,
+                          validator: (v) => (v == null || v.trim().length < 3)
+                              ? 'Enter an activity title (3+ characters)'
+                              : null,
                         ),
-                        const SizedBox(height: 12),
-                        DropdownButtonFormField<String>(
-                          initialValue: category,
-                          isExpanded: true,
-                          decoration: const InputDecoration(
-                            labelText: 'Event Category',
-                            prefixIcon: Icon(Icons.category_outlined),
-                          ),
-                          items: categories
-                              .map((c) => DropdownMenuItem(value: c, child: Text(c)))
-                              .toList(),
-                          onChanged: (v) {
-                            if (v != null) setModalState(() => category = v);
-                          },
+                        AppSpacing.vMd,
+                        Text(
+                          'Event Category',
+                          style: Theme.of(context)
+                              .textTheme
+                              .labelLarge
+                              ?.copyWith(fontWeight: FontWeight.w700),
                         ),
-                        const SizedBox(height: 12),
+                        AppSpacing.vXs,
+                        Wrap(
+                          spacing: AppSpacing.sm,
+                          runSpacing: AppSpacing.sm,
+                          children: categories.map((cat) {
+                            final selected = category == cat;
+                            return ChoiceChip(
+                              avatar: Icon(
+                                activityCategoryIcon(cat),
+                                size: 16,
+                                color: selected
+                                    ? AssetraPalette.surfaceWhite
+                                    : activityCategoryColor(cat),
+                              ),
+                              label: Text(cat),
+                              selected: selected,
+                              showCheckmark: false,
+                              onSelected: (_) =>
+                                  setModalState(() => category = cat),
+                            );
+                          }).toList(),
+                        ),
+                        AppSpacing.vMd,
                         TextFormField(
                           controller: locCtrl,
+                          textInputAction: TextInputAction.next,
+                          textCapitalization: TextCapitalization.words,
                           decoration: const InputDecoration(
                             labelText: 'Venue / Asset Site',
+                            hintText: 'e.g., Cedar Park Cistern',
                             prefixIcon: Icon(Icons.location_on_outlined),
                           ),
-                          validator: (v) =>
-                              (v == null || v.trim().isEmpty) ? 'Enter location' : null,
+                          validator: (v) => (v == null || v.trim().length < 2)
+                              ? 'Enter the venue or site location'
+                              : null,
                         ),
-                        const SizedBox(height: 12),
+                        AppSpacing.vMd,
                         TextFormField(
                           controller: descCtrl,
                           maxLines: 3,
+                          maxLength: 300,
                           decoration: const InputDecoration(
                             labelText: 'Agenda & Tools Needed',
+                            hintText: 'Tasks, tools to bring, and safety notes',
                             prefixIcon: Icon(Icons.notes_rounded),
+                            alignLabelWithHint: true,
                           ),
-                          validator: (v) => (v == null || v.trim().length < 5)
-                              ? 'Describe the activity'
+                          validator: (v) => (v == null || v.trim().length < 8)
+                              ? 'Describe agenda & details (8+ characters)'
                               : null,
                         ),
-                        const SizedBox(height: 12),
-                        OutlinedButton.icon(
-                          onPressed: () async {
-                            final picked = await showDatePicker(
-                              context: context,
-                              initialDate: scheduled,
-                              firstDate: DateTime.now(),
-                              lastDate: DateTime.now().add(const Duration(days: 365)),
-                            );
-                            if (picked != null) {
-                              setModalState(() => scheduled = picked);
-                            }
-                          },
-                          icon: const Icon(Icons.calendar_today_rounded),
-                          label: Text('Date: ${DateFormat.yMMMd().format(scheduled)}'),
+                        AppSpacing.vSm,
+                        Wrap(
+                          spacing: AppSpacing.sm,
+                          runSpacing: AppSpacing.sm,
+                          children: [
+                            OutlinedButton.icon(
+                              onPressed: () async {
+                                final picked = await showDatePicker(
+                                  context: context,
+                                  initialDate: scheduled,
+                                  firstDate: DateTime.now().subtract(
+                                    const Duration(days: 1),
+                                  ),
+                                  lastDate: DateTime.now().add(
+                                    const Duration(days: 365),
+                                  ),
+                                );
+                                if (picked != null) {
+                                  setModalState(() {
+                                    scheduled = DateTime(
+                                      picked.year,
+                                      picked.month,
+                                      picked.day,
+                                      scheduled.hour,
+                                      scheduled.minute,
+                                    );
+                                  });
+                                }
+                              },
+                              icon: const Icon(Icons.calendar_today_rounded, size: 17),
+                              label: Text(DateFormat.yMMMd().format(scheduled)),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: () async {
+                                final pickedTime = await showTimePicker(
+                                  context: context,
+                                  initialTime: TimeOfDay.fromDateTime(scheduled),
+                                );
+                                if (pickedTime != null) {
+                                  setModalState(() {
+                                    scheduled = DateTime(
+                                      scheduled.year,
+                                      scheduled.month,
+                                      scheduled.day,
+                                      pickedTime.hour,
+                                      pickedTime.minute,
+                                    );
+                                  });
+                                }
+                              },
+                              icon: const Icon(Icons.schedule_rounded, size: 17),
+                              label: Text(DateFormat.jm().format(scheduled)),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 16),
+                        AppSpacing.vLg,
                         FilledButton.icon(
-                          onPressed: () async {
-                            if (!formKey.currentState!.validate()) return;
-                            final user = ref.read(authControllerProvider).user;
-                            final activity = CommunityActivity(
-                              id: 'act_${DateTime.now().microsecondsSinceEpoch}',
-                              title: titleCtrl.text.trim(),
-                              category: category,
-                              description: descCtrl.text.trim(),
-                              locationName: locCtrl.text.trim(),
-                              scheduledAt: scheduled,
-                              organizerId: user?.id ?? 'resident',
-                              organizerName: user?.name ?? 'Community Organizer',
-                              participantIds: user != null ? [user.id] : const [],
-                              participantNames: user != null ? [user.name] : const [],
-                            );
-                            await ref
-                                .read(activityControllerProvider.notifier)
-                                .createActivity(activity);
-                            if (sheetContext.mounted) Navigator.of(sheetContext).pop();
-                          },
+                          onPressed: isSaving
+                              ? null
+                              : () async {
+                                  setModalState(() => submittedOnce = true);
+                                  if (!formKey.currentState!.validate()) return;
+                                  setModalState(() => isSaving = true);
+                                  final user =
+                                      ref.read(authControllerProvider).user;
+                                  final activity = CommunityActivity(
+                                    id: 'act_${DateTime.now().microsecondsSinceEpoch}',
+                                    title: titleCtrl.text.trim(),
+                                    category: category,
+                                    description: descCtrl.text.trim(),
+                                    locationName: locCtrl.text.trim(),
+                                    scheduledAt: scheduled,
+                                    organizerId: user?.id ?? 'resident',
+                                    organizerName:
+                                        user?.name ?? 'Community Organizer',
+                                    participantIds:
+                                        user != null ? [user.id] : const [],
+                                    participantNames:
+                                        user != null ? [user.name] : const [],
+                                  );
+                                  await ref
+                                      .read(activityControllerProvider.notifier)
+                                      .createActivity(activity);
+                                  if (sheetContext.mounted) {
+                                    Navigator.of(sheetContext).pop();
+                                  }
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(this.context)
+                                      ..hideCurrentSnackBar()
+                                      ..showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            'Published "${activity.title}"',
+                                          ),
+                                        ),
+                                      );
+                                  }
+                                },
                           icon: const Icon(
                             Icons.event_available_rounded,
                             color: AssetraPalette.goldBright,
                           ),
-                          label: const Text('Publish Activity'),
+                          label: Text(
+                            isSaving ? 'Publishing...' : 'Publish Activity',
+                          ),
                         ),
                       ],
                     ),
