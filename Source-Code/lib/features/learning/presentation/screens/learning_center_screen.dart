@@ -32,6 +32,8 @@ class _LearningCenterScreenState extends ConsumerState<LearningCenterScreen> {
   final _guideSearchCtrl = TextEditingController();
   String _selectedCategory = 'All';
   String? _expandedArticleId = AppConstants.learningArticles.first.id;
+  final Set<String> _bookmarkedIds = <String>{};
+  bool _onlyBookmarked = false;
 
   // Preserved calculator inputs
   final _calcFormKey = GlobalKey<FormState>();
@@ -126,6 +128,7 @@ class _LearningCenterScreenState extends ConsumerState<LearningCenterScreen> {
   }
 
   Widget _buildGuidesTab() {
+    final brand = context.assetraColors;
     final query = _guideSearchCtrl.text.trim().toLowerCase();
     final categories = [
       'All',
@@ -133,6 +136,9 @@ class _LearningCenterScreenState extends ConsumerState<LearningCenterScreen> {
     ];
 
     final filtered = AppConstants.learningArticles.where((article) {
+      if (_onlyBookmarked && !_bookmarkedIds.contains(article.id)) {
+        return false;
+      }
       if (_selectedCategory != 'All' && article.category != _selectedCategory) {
         return false;
       }
@@ -146,29 +152,60 @@ class _LearningCenterScreenState extends ConsumerState<LearningCenterScreen> {
       key: const ValueKey('guides-tab'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
-          controller: _guideSearchCtrl,
-          onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(
-            hintText: 'Search guides, harvesting tips, or offline sync...',
-            prefixIcon: Icon(Icons.search_rounded),
-          ),
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: _guideSearchCtrl,
+          builder: (context, value, _) {
+            return TextField(
+              controller: _guideSearchCtrl,
+              onChanged: (_) => setState(() {}),
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                hintText: 'Search guides, harvesting tips, or offline sync...',
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: value.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Clear guide search',
+                        onPressed: () => setState(() => _guideSearchCtrl.clear()),
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+              ),
+            );
+          },
         ),
         const SizedBox(height: 10),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
-            children: categories.map((cat) {
-              return Padding(
+            children: [
+              Padding(
                 padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  label: Text(cat),
-                  selected: _selectedCategory == cat,
+                child: FilterChip(
+                  avatar: Icon(
+                    Icons.bookmark_rounded,
+                    size: 16,
+                    color: _onlyBookmarked
+                        ? AssetraPalette.goldBright
+                        : AssetraPalette.gold,
+                  ),
+                  label: Text('Bookmarked (${_bookmarkedIds.length})'),
+                  selected: _onlyBookmarked,
                   showCheckmark: false,
-                  onSelected: (_) => setState(() => _selectedCategory = cat),
+                  onSelected: (v) => setState(() => _onlyBookmarked = v),
                 ),
-              );
-            }).toList(),
+              ),
+              ...categories.map((cat) {
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: Text(cat),
+                    selected: _selectedCategory == cat,
+                    showCheckmark: false,
+                    onSelected: (_) => setState(() => _selectedCategory = cat),
+                  ),
+                );
+              }),
+            ],
           ),
         ),
         const SizedBox(height: 14),
@@ -181,12 +218,14 @@ class _LearningCenterScreenState extends ConsumerState<LearningCenterScreen> {
             onAction: () => setState(() {
               _guideSearchCtrl.clear();
               _selectedCategory = 'All';
+              _onlyBookmarked = false;
             }),
           )
         else
           for (var i = 0; i < filtered.length; i++) ...[
             AnimatedEntrance(
               delay: Duration(milliseconds: 40 * i),
+              offsetY: 0,
               child: Card(
                 child: InkWell(
                   borderRadius: BorderRadius.circular(22),
@@ -205,12 +244,12 @@ class _LearningCenterScreenState extends ConsumerState<LearningCenterScreen> {
                             Container(
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
-                                color: AssetraPalette.mint.withValues(alpha: 0.7),
+                                color: brand.mintContainer,
                                 borderRadius: BorderRadius.circular(14),
                               ),
                               child: Icon(
                                 _articleIcon(filtered[i].iconKey),
-                                color: AssetraPalette.forestPrimary,
+                                color: brand.accentGreen,
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -232,11 +271,31 @@ class _LearningCenterScreenState extends ConsumerState<LearningCenterScreen> {
                                 ],
                               ),
                             ),
-                            StatusBadge(
-                              label: filtered[i].badge,
-                              color: AssetraPalette.gold,
+                            IconButton(
+                              tooltip: _bookmarkedIds.contains(filtered[i].id)
+                                  ? 'Remove bookmark'
+                                  : 'Bookmark guide',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () {
+                                setState(() {
+                                  if (!_bookmarkedIds.remove(filtered[i].id)) {
+                                    _bookmarkedIds.add(filtered[i].id);
+                                  }
+                                });
+                              },
+                              icon: Icon(
+                                _bookmarkedIds.contains(filtered[i].id)
+                                    ? Icons.bookmark_rounded
+                                    : Icons.bookmark_outline_rounded,
+                                color: AssetraPalette.gold,
+                              ),
                             ),
                           ],
+                        ),
+                        const SizedBox(height: 8),
+                        StatusBadge(
+                          label: filtered[i].badge,
+                          color: AssetraPalette.gold,
                         ),
                         const SizedBox(height: 10),
                         Text(
@@ -248,7 +307,7 @@ class _LearningCenterScreenState extends ConsumerState<LearningCenterScreen> {
                           Container(
                             padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.surfaceContainer,
+                              color: brand.subtleSurface,
                               borderRadius: BorderRadius.circular(14),
                             ),
                             child: Text(
