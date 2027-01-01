@@ -2076,6 +2076,10 @@ void main() {
       -200,
       scrollable: learnScroll,
     );
+    await Scrollable.ensureVisible(
+      tester.element(find.text('Reset')),
+      alignment: 0.5,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Reset'));
     await tester.pumpAndSettle();
@@ -2086,6 +2090,10 @@ void main() {
       -200,
       scrollable: learnScroll,
     );
+    await Scrollable.ensureVisible(
+      tester.element(find.text('Saved')),
+      alignment: 0.5,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Saved'));
     await tester.pumpAndSettle();
@@ -2094,6 +2102,68 @@ void main() {
     await tester.tap(find.byTooltip('Load into Estimator').first);
     await tester.pumpAndSettle();
     expect(find.text('North Hall Shed'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Notification Centre supports type/unread filtering, single alert dismissal, and mark all read',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final now = DateTime(2026, 12, 31, 17, 0);
+    final seeded = [
+      AppNotification(
+        id: 'n1',
+        title: 'Solar Kiosk Checked',
+        body: 'East Plaza kiosk verified working.',
+        type: NotificationType.asset,
+        createdAt: now,
+      ),
+      AppNotification(
+        id: 'n2',
+        title: 'Leak Reported',
+        body: 'Main Valve repair logged.',
+        type: NotificationType.need,
+        createdAt: now.subtract(const Duration(minutes: 10)),
+        isRead: true,
+      ),
+    ];
+
+    SharedPreferences.setMockInitialValues({
+      'assetra_notifications_v1':
+          jsonEncode(seeded.map((n) => n.toMap()).toList()),
+    });
+
+    await tester.pumpWidget(
+      const AssetraApp(
+        initialLocation: '/notifications',
+        listenConnectivity: false,
+      ),
+    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Unread (1)'), findsOneWidget);
+    expect(find.text('Solar Kiosk Checked'), findsOneWidget);
+    expect(find.text('Leak Reported'), findsOneWidget);
+
+    await tester.tap(find.text('Unread (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Leak Reported'), findsNothing);
+
+    await tester.tap(find.text('Unread (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Leak Reported'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Dismiss alert').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Leak Reported'), findsNothing);
+
+    await tester.tap(find.text('Mark all read'));
+    await tester.pumpAndSettle();
+    expect(find.text('Unread (0)'), findsOneWidget);
   });
 }
 
