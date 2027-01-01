@@ -2013,6 +2013,88 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(VolunteerCard), findsOneWidget);
   });
+
+  testWidgets(
+      'Learning Centre supports guide bookmarks, search clear, monthly/eco estimator metrics, and saved history reload',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      const AssetraApp(
+        initialLocation: '/learning',
+        listenConnectivity: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Bookmark the first article and filter by Bookmarked.
+    await tester.tap(find.byTooltip('Bookmark guide').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Bookmarked (1)'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'rainwater');
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Maintaining Community Rainwater & Storage Infrastructure'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byTooltip('Clear guide search'));
+    await tester.pumpAndSettle();
+
+    // Switch to Estimator tab and verify monthly avg + eco score + save -> reload.
+    await tester.tap(find.text('Estimator'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Monthly avg:'), findsOneWidget);
+    expect(find.textContaining('Eco Score:'), findsOneWidget);
+
+    final learnScroll = find.byType(Scrollable).first;
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Asset / Site Name'),
+      'North Hall Shed',
+    );
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Save Estimate to History'),
+      180,
+      scrollable: learnScroll,
+    );
+    await Scrollable.ensureVisible(
+      tester.element(find.text('Save Estimate to History')),
+      alignment: 0.5,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save Estimate to History'));
+    await tester.pumpAndSettle();
+
+    // Reset inputs cleanly, then reload saved entry back from Saved tab.
+    await tester.scrollUntilVisible(
+      find.text('Reset'),
+      -200,
+      scrollable: learnScroll,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reset'));
+    await tester.pumpAndSettle();
+    expect(find.text('North Hall Shed'), findsNothing);
+
+    await tester.scrollUntilVisible(
+      find.text('Saved'),
+      -200,
+      scrollable: learnScroll,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Saved'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('North Hall Shed'), findsOneWidget);
+    await tester.tap(find.byTooltip('Load into Estimator').first);
+    await tester.pumpAndSettle();
+    expect(find.text('North Hall Shed'), findsOneWidget);
+  });
 }
 
 class _StubImagePickerService extends ImagePickerService {
