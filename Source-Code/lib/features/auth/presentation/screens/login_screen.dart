@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -24,6 +25,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _emailFocus = FocusNode();
+  final _passwordFocus = FocusNode();
 
   AutovalidateMode _autoValidate = AutovalidateMode.disabled;
   bool _obscurePassword = true;
@@ -33,12 +36,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
+    _emailFocus.dispose();
+    _passwordFocus.dispose();
     super.dispose();
   }
 
   Future<void> _submitLogin() async {
     setState(() => _autoValidate = AutovalidateMode.onUserInteraction);
     if (!_formKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
 
     final ok = await ref.read(authControllerProvider.notifier).signIn(
           email: _emailController.text.trim(),
@@ -47,6 +53,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         );
     if (!mounted) return;
     if (ok) {
+      TextInput.finishAutofillContext();
       context.go('/home');
     }
   }
@@ -105,10 +112,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         ),
         child: Padding(
           padding: AppSpacing.cardPadding + const EdgeInsets.all(2),
-          child: Form(
-            key: _formKey,
-            autovalidateMode: _autoValidate,
-            child: Column(
+          child: AutofillGroup(
+            child: Form(
+              key: _formKey,
+              autovalidateMode: _autoValidate,
+              child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Wrap(
@@ -156,9 +164,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 AuthFeedbackBanner(message: authState.errorMessage),
                 TextFormField(
                   controller: _emailController,
+                  focusNode: _emailFocus,
                   keyboardType: TextInputType.emailAddress,
                   autofillHints: const [AutofillHints.email],
                   textInputAction: TextInputAction.next,
+                  onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
                   onChanged: (_) =>
                       ref.read(authControllerProvider.notifier).clearError(),
                   decoration: const InputDecoration(
@@ -171,6 +181,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 AppSpacing.vMd,
                 TextFormField(
                   controller: _passwordController,
+                  focusNode: _passwordFocus,
                   obscureText: _obscurePassword,
                   autofillHints: const [AutofillHints.password],
                   textInputAction: TextInputAction.done,
@@ -216,11 +227,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           onChanged: (v) =>
                               setState(() => _rememberMe = v ?? true),
                         ),
-                        GestureDetector(
+                        InkWell(
+                          borderRadius: AppRadius.smBorder,
                           onTap: () => setState(() => _rememberMe = !_rememberMe),
-                          child: Text(
-                            'Remember session',
-                            style: Theme.of(context).textTheme.bodySmall,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 6,
+                            ),
+                            child: Text(
+                              'Remember session',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
                           ),
                         ),
                       ],
@@ -310,6 +328,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   }).toList(),
                 ),
               ],
+            ),
             ),
           ),
         ),

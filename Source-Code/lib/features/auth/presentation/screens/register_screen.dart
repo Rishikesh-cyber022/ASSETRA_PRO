@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -25,6 +26,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _neighborhoodController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
+  final _nameFocus = FocusNode();
+  final _emailFocus = FocusNode();
+  final _neighborhoodFocus = FocusNode();
+  final _passwordFocus = FocusNode();
+  final _confirmFocus = FocusNode();
 
   AutovalidateMode _autoValidate = AutovalidateMode.disabled;
   UserRole _selectedRole = UserRole.resident;
@@ -37,12 +43,18 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     _neighborhoodController.dispose();
     _passwordController.dispose();
     _confirmController.dispose();
+    _nameFocus.dispose();
+    _emailFocus.dispose();
+    _neighborhoodFocus.dispose();
+    _passwordFocus.dispose();
+    _confirmFocus.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
     setState(() => _autoValidate = AutovalidateMode.onUserInteraction);
     if (!_formKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
 
     final ok = await ref.read(authControllerProvider.notifier).register(
           name: _nameController.text.trim(),
@@ -53,6 +65,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         );
     if (!mounted) return;
     if (ok) {
+      TextInput.finishAutofillContext();
       context.go('/home');
     }
   }
@@ -85,10 +98,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         ),
         child: Padding(
           padding: AppSpacing.cardPadding + const EdgeInsets.all(2),
-          child: Form(
-            key: _formKey,
-            autovalidateMode: _autoValidate,
-            child: Column(
+          child: AutofillGroup(
+            child: Form(
+              key: _formKey,
+              autovalidateMode: _autoValidate,
+              child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
@@ -119,8 +133,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 AuthFeedbackBanner(message: authState.errorMessage),
                 TextFormField(
                   controller: _nameController,
+                  focusNode: _nameFocus,
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.name],
+                  onFieldSubmitted: (_) => _emailFocus.requestFocus(),
+                  onChanged: (_) =>
+                      ref.read(authControllerProvider.notifier).clearError(),
                   decoration: const InputDecoration(
                     labelText: 'Full Name',
                     hintText: 'e.g., Asha Verma',
@@ -131,9 +149,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 AppSpacing.vMd,
                 TextFormField(
                   controller: _emailController,
+                  focusNode: _emailFocus,
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.email],
+                  onFieldSubmitted: (_) => _neighborhoodFocus.requestFocus(),
                   onChanged: (_) =>
                       ref.read(authControllerProvider.notifier).clearError(),
                   decoration: const InputDecoration(
@@ -146,7 +166,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 AppSpacing.vMd,
                 TextFormField(
                   controller: _neighborhoodController,
+                  focusNode: _neighborhoodFocus,
                   textInputAction: TextInputAction.next,
+                  onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
                   decoration: const InputDecoration(
                     labelText: 'Neighborhood / Ward (Optional)',
                     hintText: 'e.g., Ward 4 · North Park',
@@ -241,9 +263,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 AppSpacing.vSm,
                 TextFormField(
                   controller: _passwordController,
+                  focusNode: _passwordFocus,
                   obscureText: _obscure,
+                  autofillHints: const [AutofillHints.newPassword],
                   textInputAction: TextInputAction.next,
-                  onChanged: (_) => setState(() {}),
+                  onFieldSubmitted: (_) => _confirmFocus.requestFocus(),
+                  onChanged: (_) {
+                    ref.read(authControllerProvider.notifier).clearError();
+                    setState(() {});
+                  },
                   decoration: InputDecoration(
                     labelText: 'Password',
                     hintText: '6+ characters with letter & number',
@@ -265,9 +293,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 AppSpacing.vMd,
                 TextFormField(
                   controller: _confirmController,
+                  focusNode: _confirmFocus,
                   obscureText: _obscure,
+                  autofillHints: const [AutofillHints.newPassword],
                   textInputAction: TextInputAction.done,
                   onFieldSubmitted: (_) => _submit(),
+                  onChanged: (_) =>
+                      ref.read(authControllerProvider.notifier).clearError(),
                   decoration: const InputDecoration(
                     labelText: 'Confirm Password',
                     prefixIcon: Icon(Icons.verified_user_outlined),
@@ -318,6 +350,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   ],
                 ),
               ],
+            ),
             ),
           ),
         ),

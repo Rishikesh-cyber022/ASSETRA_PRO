@@ -27,6 +27,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   final _codeController = TextEditingController();
   final _newPasswordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+  final _codeFocus = FocusNode();
+  final _newPasswordFocus = FocusNode();
+  final _confirmPasswordFocus = FocusNode();
 
   AutovalidateMode _emailAutoValidate = AutovalidateMode.disabled;
   AutovalidateMode _resetAutoValidate = AutovalidateMode.disabled;
@@ -40,12 +43,16 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     _codeController.dispose();
     _newPasswordController.dispose();
     _confirmPasswordController.dispose();
+    _codeFocus.dispose();
+    _newPasswordFocus.dispose();
+    _confirmPasswordFocus.dispose();
     super.dispose();
   }
 
   Future<void> _sendReset() async {
     setState(() => _emailAutoValidate = AutovalidateMode.onUserInteraction);
     if (!_emailFormKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
 
     final msg = await ref
         .read(authControllerProvider.notifier)
@@ -62,6 +69,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   Future<void> _confirmReset() async {
     setState(() => _resetAutoValidate = AutovalidateMode.onUserInteraction);
     if (!_resetFormKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
 
     final ok = await ref.read(authControllerProvider.notifier).confirmPasswordReset(
           email: _emailController.text.trim(),
@@ -223,7 +231,10 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                                 AppSpacing.vMd,
                                 TextFormField(
                                   controller: _codeController,
+                                  focusNode: _codeFocus,
                                   textInputAction: TextInputAction.next,
+                                  onFieldSubmitted: (_) =>
+                                      _newPasswordFocus.requestFocus(),
                                   onChanged: (_) => ref
                                       .read(authControllerProvider.notifier)
                                       .clearError(),
@@ -236,14 +247,25 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                                 AppSpacing.vMd,
                                 TextFormField(
                                   controller: _newPasswordController,
+                                  focusNode: _newPasswordFocus,
                                   obscureText: _obscurePassword,
                                   textInputAction: TextInputAction.next,
-                                  onChanged: (_) => setState(() {}),
+                                  onFieldSubmitted: (_) =>
+                                      _confirmPasswordFocus.requestFocus(),
+                                  onChanged: (_) {
+                                    ref
+                                        .read(authControllerProvider.notifier)
+                                        .clearError();
+                                    setState(() {});
+                                  },
                                   decoration: InputDecoration(
                                     labelText: 'New Password',
                                     hintText: '6+ characters with letter & number',
                                     prefixIcon: const Icon(Icons.lock_outline_rounded),
                                     suffixIcon: IconButton(
+                                      tooltip: _obscurePassword
+                                          ? 'Show password'
+                                          : 'Hide password',
                                       onPressed: () => setState(
                                         () => _obscurePassword = !_obscurePassword,
                                       ),
@@ -265,9 +287,13 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                                 AppSpacing.vMd,
                                 TextFormField(
                                   controller: _confirmPasswordController,
+                                  focusNode: _confirmPasswordFocus,
                                   obscureText: _obscurePassword,
                                   textInputAction: TextInputAction.done,
                                   onFieldSubmitted: (_) => _confirmReset(),
+                                  onChanged: (_) => ref
+                                      .read(authControllerProvider.notifier)
+                                      .clearError(),
                                   decoration: const InputDecoration(
                                     labelText: 'Confirm New Password',
                                     prefixIcon: Icon(Icons.verified_user_outlined),
