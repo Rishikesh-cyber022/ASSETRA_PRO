@@ -11,6 +11,7 @@ import '../../../../widgets/animated_entrance.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../domain/entities/volunteer_profile.dart';
 import '../providers/volunteer_provider.dart';
+import '../widgets/volunteer_card.dart';
 
 /// Volunteer directory displaying verified profiles, skills, availability,
 /// contact details, and quick registration for community participation.
@@ -31,6 +32,43 @@ class _VolunteersScreenState extends ConsumerState<VolunteersScreen> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _confirmRemoveVolunteer(VolunteerProfile profile) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: AppRadius.xlBorder),
+          title: const Text('Remove Volunteer Profile?'),
+          content: Text('Remove "${profile.name}" from the Volunteer Directory?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: AssetraPalette.dangerCrimson,
+                foregroundColor: AssetraPalette.surfaceWhite,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Remove'),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed == true && mounted) {
+      await ref
+          .read(volunteerControllerProvider.notifier)
+          .removeVolunteer(profile.id);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Removed "${profile.name}"')),
+        );
+      }
+    }
   }
 
   void _openRegisterVolunteerDialog() {
@@ -192,6 +230,7 @@ class _VolunteersScreenState extends ConsumerState<VolunteersScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final user = ref.watch(authControllerProvider).user;
     final volunteers = ref.watch(volunteerControllerProvider);
     final query = _searchController.text.trim().toLowerCase();
     final filtered = volunteers.where((v) {
@@ -269,93 +308,24 @@ class _VolunteersScreenState extends ConsumerState<VolunteersScreen> {
               for (var i = 0; i < filtered.length; i++) ...[
                 AnimatedEntrance(
                   delay: Duration(milliseconds: 40 * i.clamp(0, 6)),
-                  child: Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(18),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              CircleAvatar(
-                                radius: 22,
-                                backgroundColor: AssetraPalette.forestPrimary,
-                                child: Text(
-                                  filtered[i].name.isEmpty
-                                      ? 'V'
-                                      : filtered[i].name[0].toUpperCase(),
-                                  style: const TextStyle(
-                                    color: AssetraPalette.goldBright,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      filtered[i].name,
-                                      style: Theme.of(context).textTheme.titleMedium,
-                                    ),
-                                    Text(
-                                      '${filtered[i].neighborhood} · ${filtered[i].availability}',
-                                      style: Theme.of(context).textTheme.bodySmall,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              StatusBadge(
-                                label: filtered[i].isAvailableNow
-                                    ? 'Available'
-                                    : 'Busy',
-                                color: filtered[i].isAvailableNow
-                                    ? AssetraPalette.forestPrimary
-                                    : AssetraPalette.sage,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: filtered[i].skills
-                                .map(
-                                  (skill) => StatusBadge(
-                                    label: skill,
-                                    color: AssetraPalette.gold,
-                                  ),
-                                )
-                                .toList(),
-                          ),
-                          const SizedBox(height: 12),
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.contact_phone_outlined,
-                                size: 16,
-                                color: AssetraPalette.sage,
-                              ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  filtered[i].contactInfo,
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                              ),
-                              TextButton(
-                                onPressed: () => context.go('/activities'),
-                                child: const Text('Join Activity'),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
+                  offsetY: 0,
+                  child: VolunteerCard(
+                    profile: filtered[i],
+                    canManage: user != null &&
+                        (user.isAdmin || filtered[i].userId == user.id),
+                    onJoinActivity: () => context.go('/activities'),
+                    onToggleAvailability: () async {
+                      final updated = filtered[i].copyWith(
+                        isAvailableNow: !filtered[i].isAvailableNow,
+                      );
+                      await ref
+                          .read(volunteerControllerProvider.notifier)
+                          .upsertVolunteer(updated);
+                    },
+                    onRemove: () => _confirmRemoveVolunteer(filtered[i]),
                   ),
                 ),
-                const SizedBox(height: 12),
+                AppSpacing.vMd,
               ],
           ],
         ),
