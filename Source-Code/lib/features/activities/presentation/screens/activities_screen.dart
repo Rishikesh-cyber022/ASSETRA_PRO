@@ -52,6 +52,45 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen> {
     });
   }
 
+  Future<void> _confirmDeleteActivity(CommunityActivity activity) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: AppRadius.xlBorder),
+          title: const Text('Remove Event?'),
+          content: Text(
+            'Delete "${activity.title}" from the Community Activity Tracker?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: AssetraPalette.dangerCrimson,
+                foregroundColor: AssetraPalette.surfaceWhite,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed == true && mounted) {
+      await ref
+          .read(activityControllerProvider.notifier)
+          .deleteActivity(activity.id);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Removed "${activity.title}"')),
+        );
+      }
+    }
+  }
+
   void _openCreateActivitySheet() {
     final formKey = GlobalKey<FormState>();
     final titleCtrl = TextEditingController();
@@ -268,6 +307,14 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen> {
               ),
             ),
             AppSpacing.vMd,
+            _ActivitySummaryStrip(
+              upcomingCount: activities.where((a) => !a.isCompleted).length,
+              completedCount: activities.where((a) => a.isCompleted).length,
+              joinedCount: activities
+                  .where((a) => a.participantIds.contains(user?.id ?? 'guest'))
+                  .length,
+            ),
+            AppSpacing.vMd,
             ValueListenableBuilder<TextEditingValue>(
               valueListenable: _searchController,
               builder: (context, value, _) {
@@ -362,12 +409,111 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen> {
                     onToggleComplete: () => ref
                         .read(activityControllerProvider.notifier)
                         .toggleCompleted(filtered[i].id),
+                    onDelete: () => _confirmDeleteActivity(filtered[i]),
                   ),
                 ),
                 AppSpacing.vMd,
               ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ActivitySummaryStrip extends StatelessWidget {
+  const _ActivitySummaryStrip({
+    required this.upcomingCount,
+    required this.completedCount,
+    required this.joinedCount,
+  });
+
+  final int upcomingCount;
+  final int completedCount;
+  final int joinedCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final brand = context.assetraColors;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: brand.cardSurface,
+        borderRadius: AppRadius.lgBorder,
+        border: Border.all(color: brand.cardBorder),
+        boxShadow: AssetraShadows.softCard(isDark: brand.isDark),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _ActivityStatPill(
+              label: 'Upcoming',
+              value: '$upcomingCount',
+              color: AssetraPalette.forestPrimary,
+            ),
+          ),
+          AppSpacing.hSm,
+          Expanded(
+            child: _ActivityStatPill(
+              label: 'Completed',
+              value: '$completedCount',
+              color: AssetraPalette.sage,
+            ),
+          ),
+          AppSpacing.hSm,
+          Expanded(
+            child: _ActivityStatPill(
+              label: 'My Joined',
+              value: '$joinedCount',
+              color: AssetraPalette.gold,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ActivityStatPill extends StatelessWidget {
+  const _ActivityStatPill({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  final String label;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final brand = context.assetraColors;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: brand.isDark ? 0.18 : 0.08),
+        borderRadius: AppRadius.smBorder,
+      ),
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: brand.isDark ? AssetraPalette.ivory : color,
+                ),
+          ),
+          const SizedBox(height: 1),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: brand.mutedText,
+                  fontWeight: FontWeight.w700,
+                ),
+          ),
+        ],
       ),
     );
   }
