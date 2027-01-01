@@ -1691,6 +1691,108 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(NeedRequestCard), findsOneWidget);
   });
+
+  testWidgets(
+      'CommunityMapScreen supports search, category/availability filters, marker preview sheet, and recenter',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final now = DateTime(2026, 12, 31, 16, 0);
+    final seededAssets = [
+      CommunityAsset(
+        id: 'map_1',
+        name: 'Lake Rain Tank',
+        category: AssetCategory.waterAndSanitation,
+        description: '12,000L reservoir near main gate',
+        locationName: 'North Gate',
+        latitude: 11.018,
+        longitude: 76.956,
+        condition: AssetCondition.excellent,
+        availability: AssetAvailability.available,
+        ownerId: 'u_m1',
+        ownerName: 'Meera Iyer',
+        updatedAt: now,
+      ),
+      CommunityAsset(
+        id: 'map_2',
+        name: 'Plaza Solar Hub',
+        category: AssetCategory.energyAndSolar,
+        description: 'Emergency battery inverter bay',
+        locationName: 'East Plaza',
+        latitude: 11.022,
+        longitude: 76.962,
+        condition: AssetCondition.good,
+        availability: AssetAvailability.reserved,
+        ownerId: 'u_m2',
+        ownerName: 'Arun Das',
+        updatedAt: now,
+      ),
+    ];
+
+    SharedPreferences.setMockInitialValues({
+      'assetra_community_assets_v1':
+          jsonEncode(seededAssets.map((a) => a.toMap()).toList()),
+    });
+
+    await tester.pumpWidget(
+      const AssetraApp(
+        initialLocation: '/map',
+        listenConnectivity: false,
+      ),
+    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('All Pins (2)'), findsOneWidget);
+    expect(find.text('2 Geotagged Assets'), findsOneWidget);
+
+    // Search filters visible pins and clear restores them.
+    await tester.enterText(find.byType(TextField), 'plaza');
+    await tester.pumpAndSettle();
+    expect(find.text('1 Geotagged Assets'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Clear map search'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 Geotagged Assets'), findsOneWidget);
+
+    // Category + non-matching availability yields Clear Map Filters CTA.
+    await tester.ensureVisible(find.text('Water & Tanks (1)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Water & Tanks (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 Geotagged Assets'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Reserved'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reserved'));
+    await tester.pumpAndSettle();
+    expect(find.text('No pins match current filters'), findsOneWidget);
+
+    await tester.tap(find.text('Clear Map Filters'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 Geotagged Assets'), findsOneWidget);
+
+    // Tap recenter bounds button and select marker preview sheet.
+    await tester.tap(find.byTooltip('Fit filtered markers on map'));
+    await tester.pumpAndSettle();
+
+    final marker = find.bySemanticsLabel('Lake Rain Tank marker');
+    expect(marker, findsOneWidget);
+    await tester.tap(marker);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Lake Rain Tank'), findsOneWidget);
+    expect(find.text('North Gate · GPS 11.018, 76.956'), findsOneWidget);
+    expect(find.text('Condition: Excellent'), findsOneWidget);
+    expect(find.text('Meera Iyer'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Close pin preview'));
+    await tester.pumpAndSettle();
+    expect(find.text('North Gate · GPS 11.018, 76.956'), findsNothing);
+  });
 }
 
 class _StubImagePickerService extends ImagePickerService {
