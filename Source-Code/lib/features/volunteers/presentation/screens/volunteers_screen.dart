@@ -27,11 +27,20 @@ class VolunteersScreen extends ConsumerStatefulWidget {
 class _VolunteersScreenState extends ConsumerState<VolunteersScreen> {
   final _searchController = TextEditingController();
   bool _onlyAvailable = false;
+  String? _skillFilter;
 
   @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _clearFilters() {
+    setState(() {
+      _searchController.clear();
+      _onlyAvailable = false;
+      _skillFilter = null;
+    });
   }
 
   Future<void> _confirmRemoveVolunteer(VolunteerProfile profile) async {
@@ -232,14 +241,43 @@ class _VolunteersScreenState extends ConsumerState<VolunteersScreen> {
   Widget build(BuildContext context) {
     final user = ref.watch(authControllerProvider).user;
     final volunteers = ref.watch(volunteerControllerProvider);
-    final query = _searchController.text.trim().toLowerCase();
+    final allSkills = volunteers
+        .expand((v) => v.skills)
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toSet()
+        .toList()
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+
+    final tokens = _searchController.text
+        .trim()
+        .toLowerCase()
+        .split(RegExp(r'\s+'))
+        .where((t) => t.isNotEmpty)
+        .toList();
+
     final filtered = volunteers.where((v) {
       if (_onlyAvailable && !v.isAvailableNow) return false;
-      if (query.isEmpty) return true;
-      return v.name.toLowerCase().contains(query) ||
-          v.neighborhood.toLowerCase().contains(query) ||
-          v.skills.any((s) => s.toLowerCase().contains(query));
+      if (_skillFilter != null &&
+          !v.skills.any((s) => s.toLowerCase() == _skillFilter!.toLowerCase())) {
+        return false;
+      }
+      if (tokens.isEmpty) return true;
+      final index = [
+        v.name,
+        v.neighborhood,
+        v.availability,
+        ...v.skills,
+      ].join(' ').toLowerCase();
+      for (final token in tokens) {
+        if (!index.contains(token)) return false;
+      }
+      return true;
     }).toList();
+
+    final hasFilters = _searchController.text.trim().isNotEmpty ||
+        _onlyAvailable ||
+        _skillFilter != null;
 
     return Scaffold(
       appBar: widget.header == null ? AppBar(title: const Text('Volunteers')) : null,
@@ -270,39 +308,106 @@ class _VolunteersScreenState extends ConsumerState<VolunteersScreen> {
               ),
             ),
             AppSpacing.vMd,
-            TextField(
-              controller: _searchController,
-              onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(
-                hintText: 'Search by skill, name, or ward...',
-                prefixIcon: Icon(Icons.search_rounded),
-              ),
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _searchController,
+              builder: (context, value, _) {
+                return TextField(
+                  controller: _searchController,
+                  onChanged: (_) => setState(() {}),
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: 'Search by skill, name, or ward...',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: value.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Clear volunteer search',
+                            onPressed: () =>
+                                setState(() => _searchController.clear()),
+                            icon: const Icon(Icons.close_rounded),
+                          ),
+                  ),
+                );
+              },
             ),
             const SizedBox(height: 10),
-            Row(
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.xs,
               children: [
                 FilterChip(
                   label: const Text('Available Now Only'),
                   selected: _onlyAvailable,
                   onSelected: (v) => setState(() => _onlyAvailable = v),
                 ),
-                const Spacer(),
-                TextButton.icon(
-                  onPressed: () => context.go('/activities'),
-                  icon: const Icon(Icons.event_rounded, size: 18),
-                  label: const Text('View Drives'),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (hasFilters)
+                      TextButton(
+                        onPressed: _clearFilters,
+                        child: const Text('Reset'),
+                      ),
+                    TextButton.icon(
+                      onPressed: () => context.go('/activities'),
+                      icon: const Icon(Icons.event_rounded, size: 18),
+                      label: const Text('View Drives'),
+                    ),
+                  ],
                 ),
               ],
             ),
+            if (allSkills.isNotEmpty) ...[
+              AppSpacing.vSm,
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: const Text('All Skills'),
+                        selected: _skillFilter == null,
+                        showCheckmark: false,
+                        onSelected: (_) => setState(() => _skillFilter = null),
+                      ),
+                    ),
+                    ...allSkills.map((skill) {
+                      final selected = _skillFilter == skill;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(skill),
+                          selected: selected,
+                          showCheckmark: false,
+                          onSelected: (_) => setState(
+                            () => _skillFilter = selected ? null : skill,
+                          ),
+                        ),
+                      );
+                    }),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             if (filtered.isEmpty)
               EmptyStateCard(
-                icon: Icons.volunteer_activism_outlined,
-                title: 'No volunteers enrolled yet',
-                message:
-                    'Add your skills and schedule to coordinate neighborhood maintenance and community activities.',
-                actionLabel: 'Register as Volunteer',
-                onAction: _openRegisterVolunteerDialog,
+                icon: hasFilters
+                    ? Icons.filter_alt_off_rounded
+                    : Icons.volunteer_activism_outlined,
+                title: hasFilters
+                    ? 'No matching volunteers'
+                    : 'No volunteers enrolled yet',
+                message: hasFilters
+                    ? 'Clear your search query, skill tag, or availability filter to view enrolled helpers.'
+                    : 'Add your skills and schedule to coordinate neighborhood maintenance and community activities.',
+                actionLabel:
+                    hasFilters ? 'Reset Filters' : 'Register as Volunteer',
+                onAction:
+                    hasFilters ? _clearFilters : _openRegisterVolunteerDialog,
               )
             else
               for (var i = 0; i < filtered.length; i++) ...[
