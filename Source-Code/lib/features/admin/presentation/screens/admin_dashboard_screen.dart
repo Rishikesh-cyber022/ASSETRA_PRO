@@ -24,7 +24,14 @@ class AdminDashboardScreen extends ConsumerStatefulWidget {
 }
 
 class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
+  final _searchController = TextEditingController();
   int _tab = 0;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   Future<void> _confirmDelete({
     required String title,
@@ -83,6 +90,48 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     final assets = ref.watch(assetControllerProvider).assets;
     final needs = ref.watch(needControllerProvider);
     final activities = ref.watch(activityControllerProvider);
+    final query = _searchController.text.trim().toLowerCase();
+
+    final filteredUsers = query.isEmpty
+        ? authState.usersDirectory
+        : authState.usersDirectory
+            .where(
+              (u) =>
+                  u.name.toLowerCase().contains(query) ||
+                  u.email.toLowerCase().contains(query) ||
+                  u.role.label.toLowerCase().contains(query),
+            )
+            .toList();
+    final filteredAssets = query.isEmpty
+        ? assets
+        : assets
+            .where(
+              (a) =>
+                  a.name.toLowerCase().contains(query) ||
+                  a.locationName.toLowerCase().contains(query) ||
+                  a.category.label.toLowerCase().contains(query),
+            )
+            .toList();
+    final filteredNeeds = query.isEmpty
+        ? needs
+        : needs
+            .where(
+              (n) =>
+                  n.title.toLowerCase().contains(query) ||
+                  n.locationName.toLowerCase().contains(query) ||
+                  n.priority.label.toLowerCase().contains(query),
+            )
+            .toList();
+    final filteredActivities = query.isEmpty
+        ? activities
+        : activities
+            .where(
+              (a) =>
+                  a.title.toLowerCase().contains(query) ||
+                  a.locationName.toLowerCase().contains(query) ||
+                  a.category.toLowerCase().contains(query),
+            )
+            .toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -110,6 +159,28 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ],
             ),
             const SizedBox(height: 14),
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _searchController,
+              builder: (context, value, _) {
+                return TextField(
+                  controller: _searchController,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    hintText: 'Search users, assets, needs, or events...',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: value.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Clear admin search',
+                            onPressed: () =>
+                                setState(() => _searchController.clear()),
+                            icon: const Icon(Icons.close_rounded),
+                          ),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 12),
             SegmentedButton<int>(
               segments: const [
                 ButtonSegment(value: 0, label: Text('Users')),
@@ -123,12 +194,12 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             const SizedBox(height: 16),
             switch (_tab) {
               0 => _buildUsersModeration(
-                  authState.usersDirectory,
+                  filteredUsers,
                   currentUserId: currentUser.id,
                 ),
-              1 => _buildAssetsModeration(assets),
-              2 => _buildNeedsModeration(needs),
-              _ => _buildActivitiesModeration(activities),
+              1 => _buildAssetsModeration(filteredAssets),
+              2 => _buildNeedsModeration(filteredNeeds),
+              _ => _buildActivitiesModeration(filteredActivities),
             },
           ],
         ),
@@ -207,6 +278,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             child: ListTile(
               title: Text(a.name, style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text('${a.category.label} · ${a.availability.label}'),
+              onTap: () => context.push('/assets/${a.id}'),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -254,17 +326,38 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             child: ListTile(
               title: Text(n.title, style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text('${n.locationName} · Priority: ${n.priority.label}'),
-              trailing: DropdownButton<NeedStatus>(
-                value: n.status,
-                underline: const SizedBox.shrink(),
-                items: NeedStatus.values
-                    .map((s) => DropdownMenuItem(value: s, child: Text(s.label)))
-                    .toList(),
-                onChanged: (status) {
-                  if (status != null) {
-                    ref.read(needControllerProvider.notifier).updateStatus(n.id, status);
-                  }
-                },
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DropdownButton<NeedStatus>(
+                    value: n.status,
+                    underline: const SizedBox.shrink(),
+                    items: NeedStatus.values
+                        .map((s) => DropdownMenuItem(value: s, child: Text(s.label)))
+                        .toList(),
+                    onChanged: (status) {
+                      if (status != null) {
+                        ref
+                            .read(needControllerProvider.notifier)
+                            .updateStatus(n.id, status);
+                      }
+                    },
+                  ),
+                  IconButton(
+                    tooltip: 'Delete need',
+                    icon: const Icon(
+                      Icons.delete_outline_rounded,
+                      color: AssetraPalette.dangerCrimson,
+                    ),
+                    onPressed: () => _confirmDelete(
+                      title: 'Delete Request?',
+                      message: 'Remove "${n.title}" from Community Needs?',
+                      onConfirmed: () => ref
+                          .read(needControllerProvider.notifier)
+                          .deleteNeed(n.id),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
