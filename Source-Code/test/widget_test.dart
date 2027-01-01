@@ -24,6 +24,7 @@ import 'package:rainwater_calculator/features/needs/domain/entities/community_ne
 import 'package:rainwater_calculator/features/needs/presentation/widgets/need_request_card.dart';
 import 'package:rainwater_calculator/features/notifications/domain/entities/app_notification.dart';
 import 'package:rainwater_calculator/features/volunteers/domain/entities/volunteer_profile.dart';
+import 'package:rainwater_calculator/features/volunteers/presentation/widgets/volunteer_card.dart';
 import 'package:rainwater_calculator/services/core_providers.dart';
 import 'package:rainwater_calculator/services/image_picker_service.dart';
 import 'package:rainwater_calculator/utils/harvest_calculator.dart';
@@ -1927,6 +1928,90 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('No matching activities'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Volunteers directory supports enrollment, skill chips, availability toggle, and search clear',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final now = DateTime(2026, 12, 31, 16, 30);
+    final user = AppUser(
+      id: 'vol_user_1',
+      name: 'Arjun Menon',
+      email: 'arjun@assetra.org',
+      role: UserRole.volunteer,
+      neighborhood: 'Ward 6',
+      availability: 'On Call / Flexible',
+      createdAt: now,
+    );
+
+    SharedPreferences.setMockInitialValues({
+      'assetra_current_user_v2': jsonEncode(user.toMap()),
+    });
+
+    await tester.pumpWidget(
+      const AssetraApp(
+        initialLocation: '/volunteers',
+        listenConnectivity: false,
+      ),
+    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Enroll'));
+    await tester.pumpAndSettle();
+    expect(find.text('Join Volunteer Directory'), findsOneWidget);
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Skills (comma-separated)'),
+      'Solar Repair, Water Audit',
+    );
+    final saveVolBtn = find.widgetWithText(FilledButton, 'Save Volunteer Profile').last;
+    await tester.ensureVisible(saveVolBtn);
+    await tester.tap(saveVolBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(VolunteerCard), findsOneWidget);
+    expect(find.text('Solar Repair'), findsAtLeastNWidgets(1));
+    expect(find.text('Ward 6 · On Call / Flexible'), findsOneWidget);
+
+    // Search & Clear control.
+    await tester.enterText(find.byType(TextField), 'water audit');
+    await tester.pumpAndSettle();
+    expect(find.byType(VolunteerCard), findsOneWidget);
+    await tester.tap(find.byTooltip('Clear volunteer search'));
+    await tester.pumpAndSettle();
+
+    // Toggle own volunteer availability from Available -> Busy, then Available Only filters it out cleanly.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await Scrollable.ensureVisible(
+      tester.element(find.text('Set Busy')),
+      alignment: 0.5,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Set Busy'));
+    await tester.pumpAndSettle();
+    expect(find.text('Busy'), findsOneWidget);
+
+    final volScroll = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.text('Available Now Only'),
+      -200,
+      scrollable: volScroll,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Available Now Only'));
+    await tester.pumpAndSettle();
+    expect(find.text('No matching volunteers'), findsOneWidget);
+
+    await tester.tap(find.text('Reset Filters'));
+    await tester.pumpAndSettle();
+    expect(find.byType(VolunteerCard), findsOneWidget);
   });
 }
 
