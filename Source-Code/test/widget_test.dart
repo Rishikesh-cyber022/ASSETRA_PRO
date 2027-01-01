@@ -25,6 +25,7 @@ import 'package:rainwater_calculator/features/needs/presentation/widgets/need_re
 import 'package:rainwater_calculator/features/notifications/domain/entities/app_notification.dart';
 import 'package:rainwater_calculator/features/volunteers/domain/entities/volunteer_profile.dart';
 import 'package:rainwater_calculator/features/volunteers/presentation/widgets/volunteer_card.dart';
+import 'package:rainwater_calculator/services/connectivity_sync_service.dart';
 import 'package:rainwater_calculator/services/core_providers.dart';
 import 'package:rainwater_calculator/services/image_picker_service.dart';
 import 'package:rainwater_calculator/utils/harvest_calculator.dart';
@@ -2384,6 +2385,174 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
     await tester.pumpAndSettle();
     expect(find.text('No community requests'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Profile validates phone, removes avatar, and manages pending sync queue',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final now = DateTime(2026, 12, 31, 10, 0);
+    final user = AppUser(
+      id: 'prof_1',
+      name: 'Kavya Nair',
+      email: 'kavya@assetra.org',
+      role: UserRole.resident,
+      avatarPath: '/tmp/old_avatar.png',
+      createdAt: now,
+    );
+    final op1 = SyncOperation(
+      id: 'op_1',
+      collection: 'assets',
+      documentId: 'ast_99',
+      action: 'upsert',
+      payload: const {'name': 'Cistern'},
+      queuedAt: now,
+    );
+    final op2 = SyncOperation(
+      id: 'op_2',
+      collection: 'needs',
+      documentId: 'nd_77',
+      action: 'delete',
+      payload: const {},
+      queuedAt: now,
+    );
+
+    SharedPreferences.setMockInitialValues({
+      'assetra_current_user_v2': jsonEncode(user.toMap()),
+      'assetra_registered_users_v2': jsonEncode([user.toMap()]),
+      'assetra_pending_sync_queue_v1': jsonEncode([op1.toMap(), op2.toMap()]),
+    });
+
+    await tester.pumpWidget(
+      const AssetraApp(
+        key: ValueKey('profile-sync-test'),
+        initialLocation: '/profile',
+        listenConnectivity: false,
+      ),
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Kavya Nair'), findsWidgets);
+
+    // Open avatar options and verify Remove Photo clears the saved avatar.
+    await tester.tap(find.byTooltip('Manage profile photo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose from Gallery'), findsOneWidget);
+    expect(find.text('Take Photo with Camera'), findsOneWidget);
+    expect(find.text('Remove Photo'), findsOneWidget);
+    await tester.tap(find.text('Remove Photo'));
+    await tester.pumpAndSettle();
+
+    final profScroll = find.byType(Scrollable).first;
+
+    // Phone validator catches short invalid contact numbers before fixing it.
+    final phoneField = find.widgetWithText(TextFormField, 'Phone / Contact');
+    await tester.scrollUntilVisible(phoneField, 200, scrollable: profScroll);
+    await tester.pumpAndSettle();
+    await tester.enterText(phoneField, '12');
+    final saveButton = find.widgetWithText(FilledButton, 'Save Profile');
+    await tester.scrollUntilVisible(saveButton, 200, scrollable: profScroll);
+    await tester.pumpAndSettle();
+    await tester.tap(saveButton);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Enter a valid phone number (7-15 digits)'),
+      findsOneWidget,
+    );
+
+    await tester.enterText(phoneField, '+91 98765 43210');
+    await tester.tap(saveButton);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Enter a valid phone number (7-15 digits)'),
+      findsNothing,
+    );
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    // Re-open avatar sheet and confirm Remove Photo is no longer shown.
+    await tester.scrollUntilVisible(
+      find.byTooltip('Manage profile photo'),
+      -200,
+      scrollable: profScroll,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Manage profile photo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Remove Photo'), findsNothing);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    // Scroll to Offline Sync queue inspector and reconcile pending items.
+    final queueBtn = find.widgetWithText(OutlinedButton, 'View Queue (2)');
+    await tester.scrollUntilVisible(queueBtn, 250, scrollable: profScroll);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(queueBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(queueBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pending Sync Queue'), findsOneWidget);
+    expect(find.text('UPSERT · assets'), findsOneWidget);
+    expect(find.text('DELETE · needs'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Discard operation').first);
+    await tester.pumpAndSettle();
+    expect(find.text('UPSERT · assets'), findsNothing);
+    expect(find.text('DELETE · needs'), findsOneWidget);
+
+    final modalSyncBtn = find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.widgetWithText(FilledButton, 'Sync Now'),
+    );
+    await tester.tap(modalSyncBtn);
+    await tester.pumpAndSettle();
+    expect(find.text('All changes synchronized'), findsOneWidget);
+
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Last synced:'), findsOneWidget);
+  });
+
+  testWidgets('Auth validators and Login Done action validate keyboard submit',
+      (tester) async {
+    expect(AuthValidators.validatePhone(''), isNull);
+    expect(AuthValidators.validatePhone('12'), isNotNull);
+    expect(AuthValidators.validatePhone('+91 98765 43210'), isNull);
+
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      const AssetraApp(
+        key: ValueKey('auth-keyboard-test'),
+        initialLocation: '/login',
+        listenConnectivity: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final emailField = find.widgetWithText(TextFormField, 'Email address');
+    final passField = find.widgetWithText(TextFormField, 'Password');
+    await tester.enterText(emailField, 'invalid-email');
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(passField, '123');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Enter a valid email address'), findsOneWidget);
+    expect(find.text('Password must be at least 6 characters'), findsOneWidget);
   });
 }
 
