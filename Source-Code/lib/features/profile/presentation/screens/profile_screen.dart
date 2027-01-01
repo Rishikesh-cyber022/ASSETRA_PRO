@@ -11,6 +11,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/auth_validators.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../../../core/widgets/status_badge.dart';
+import '../../../../services/connectivity_sync_service.dart';
 import '../../../../services/core_providers.dart';
 import '../../../auth/domain/entities/app_user.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -167,6 +168,271 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Profile updated and cached locally')),
+    );
+  }
+
+  String _formatSyncTime(DateTime timestamp) {
+    final diff = DateTime.now().difference(timestamp);
+    if (diff.inSeconds < 45) return 'Just now';
+    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
+    if (diff.inHours < 24) return '${diff.inHours}h ago';
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${timestamp.year}-${two(timestamp.month)}-${two(timestamp.day)} '
+        '${two(timestamp.hour)}:${two(timestamp.minute)}';
+  }
+
+  Future<void> _triggerSync() async {
+    final synced =
+        await ref.read(connectivitySyncProvider.notifier).syncPendingChanges();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          synced > 0
+              ? 'Synchronized $synced queued change${synced == 1 ? '' : 's'}'
+              : 'Unable to sync right now — check connection or queue',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmClearQueue(
+    BuildContext sheetContext,
+    ConnectivitySyncController controller,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: sheetContext,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Clear Sync Queue?'),
+        content: const Text(
+          'Discard all queued offline updates? Local cache changes will not be retried cleanly.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: AssetraPalette.dangerCrimson,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Clear'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await controller.clearPendingQueue();
+    }
+  }
+
+  Future<void> _showSyncQueueSheet() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+      ),
+      builder: (sheetContext) {
+        return Consumer(
+          builder: (ctx, sheetRef, _) {
+            final syncState = sheetRef.watch(connectivitySyncProvider);
+            final controller = sheetRef.read(connectivitySyncProvider.notifier);
+            final brand = ctx.assetraColors;
+
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  0,
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.xs,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Pending Sync Queue',
+                              style: Theme.of(ctx).textTheme.titleMedium,
+                            ),
+                            AppSpacing.hSm,
+                            StatusBadge(
+                              label: '${syncState.pendingCount}',
+                              color: syncState.pendingCount > 0
+                                  ? AssetraPalette.warningAmber
+                                  : brand.accentGreen,
+                            ),
+                          ],
+                        ),
+                        if (syncState.pending.isNotEmpty)
+                          TextButton.icon(
+                            onPressed: syncState.isSyncing
+                                ? null
+                                : () => _confirmClearQueue(ctx, controller),
+                            icon: const Icon(
+                              Icons.delete_sweep_outlined,
+                              size: 18,
+                              color: AssetraPalette.dangerCrimson,
+                            ),
+                            label: const Text(
+                              'Clear Queue',
+                              style: TextStyle(color: AssetraPalette.dangerCrimson),
+                            ),
+                          ),
+                      ],
+                    ),
+                    if (syncState.lastError != null &&
+                        syncState.lastError!.isNotEmpty) ...[
+                      AppSpacing.vSm,
+                      Container(
+                        padding: const EdgeInsets.all(AppSpacing.sm),
+                        decoration: BoxDecoration(
+                          color: AssetraPalette.dangerCrimson.withValues(alpha: 0.1),
+                          borderRadius: AppRadius.smBorder,
+                          border: Border.all(
+                            color:
+                                AssetraPalette.dangerCrimson.withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.error_outline_rounded,
+                              size: 18,
+                              color: AssetraPalette.dangerCrimson,
+                            ),
+                            AppSpacing.hSm,
+                            Expanded(
+                              child: Text(
+                                syncState.lastError!,
+                                style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                                      color: AssetraPalette.dangerCrimson,
+                                    ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    AppSpacing.vSm,
+                    if (syncState.pending.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
+                        child: Column(
+                          children: [
+                            Icon(
+                              Icons.cloud_done_rounded,
+                              size: 42,
+                              color: brand.accentGreen,
+                            ),
+                            AppSpacing.vSm,
+                            Text(
+                              'All changes synchronized',
+                              style: Theme.of(ctx).textTheme.titleSmall,
+                            ),
+                            AppSpacing.vXxs,
+                            Text(
+                              'Offline updates will queue here until reconciled.',
+                              style: Theme.of(ctx).textTheme.bodySmall,
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
+                      )
+                    else
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 320),
+                        child: ListView.separated(
+                          shrinkWrap: true,
+                          itemCount: syncState.pending.length,
+                          separatorBuilder: (_, _) => const Divider(height: 1),
+                          itemBuilder: (_, index) {
+                            final op = syncState.pending[index];
+                            final isDelete = op.action == 'delete';
+                            return ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: CircleAvatar(
+                                radius: 18,
+                                backgroundColor: (isDelete
+                                        ? AssetraPalette.dangerCrimson
+                                        : brand.accentGreen)
+                                    .withValues(alpha: 0.14),
+                                child: Icon(
+                                  isDelete
+                                      ? Icons.delete_outline_rounded
+                                      : Icons.cloud_upload_outlined,
+                                  size: 18,
+                                  color: isDelete
+                                      ? AssetraPalette.dangerCrimson
+                                      : brand.accentGreen,
+                                ),
+                              ),
+                              title: Text(
+                                '${op.action.toUpperCase()} · ${op.collection}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13.5,
+                                ),
+                              ),
+                              subtitle: Text(
+                                'ID: ${op.documentId} · Queued ${_formatSyncTime(op.queuedAt)}',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              trailing: IconButton(
+                                tooltip: 'Discard operation',
+                                onPressed: syncState.isSyncing
+                                    ? null
+                                    : () => controller.removeOperation(op.id),
+                                icon: const Icon(Icons.close_rounded, size: 18),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    if (syncState.pending.isNotEmpty) ...[
+                      AppSpacing.vMd,
+                      FilledButton.icon(
+                        onPressed:
+                            (!syncState.isOnline || syncState.isSyncing)
+                                ? null
+                                : () => controller.syncPendingChanges(),
+                        icon: syncState.isSyncing
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.sync_rounded),
+                        label: Text(
+                          syncState.isSyncing
+                              ? 'Syncing...'
+                              : (!syncState.isOnline
+                                  ? 'Reconnect to Sync'
+                                  : 'Sync Now'),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 
@@ -437,40 +703,141 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           ref.read(themeModeProvider.notifier).setThemeMode(modes.first),
                     ),
                     const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        Icon(
-                          syncState.isOnline
-                              ? Icons.cloud_done_rounded
-                              : Icons.cloud_off_rounded,
-                          color: syncState.isOnline
-                              ? AssetraPalette.forestPrimary
-                              : AssetraPalette.warningAmber,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                syncState.isOnline ? 'Online Mode' : 'Offline Mode',
-                                style: const TextStyle(fontWeight: FontWeight.w700),
-                              ),
-                              Text(
-                                '${firebase.statusMessage} · ${syncState.pendingCount} pending sync',
-                                style: Theme.of(context).textTheme.bodySmall,
+                    Builder(
+                      builder: (context) {
+                        final brand = context.assetraColors;
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(
+                                  syncState.isOnline
+                                      ? Icons.cloud_done_rounded
+                                      : Icons.cloud_off_rounded,
+                                  color: syncState.isOnline
+                                      ? brand.accentGreen
+                                      : AssetraPalette.warningAmber,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        syncState.isOnline
+                                            ? 'Online Mode'
+                                            : 'Offline Mode',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      Text(
+                                        '${firebase.statusMessage} · ${syncState.pendingCount} pending sync',
+                                        style:
+                                            Theme.of(context).textTheme.bodySmall,
+                                      ),
+                                      if (syncState.lastSyncedAt != null)
+                                        Text(
+                                          'Last synced: ${_formatSyncTime(syncState.lastSyncedAt!)}',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall
+                                              ?.copyWith(color: brand.mutedText),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (syncState.lastError != null &&
+                                syncState.lastError!.isNotEmpty) ...[
+                              const SizedBox(height: 10),
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: AssetraPalette.dangerCrimson
+                                      .withValues(alpha: 0.1),
+                                  borderRadius: AppRadius.smBorder,
+                                  border: Border.all(
+                                    color: AssetraPalette.dangerCrimson
+                                        .withValues(alpha: 0.35),
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.error_outline_rounded,
+                                      size: 16,
+                                      color: AssetraPalette.dangerCrimson,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        'Sync error: ${syncState.lastError!}',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall
+                                            ?.copyWith(
+                                              color:
+                                                  AssetraPalette.dangerCrimson,
+                                            ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ],
-                          ),
-                        ),
-                        if (syncState.pendingCount > 0)
-                          TextButton(
-                            onPressed: () => ref
-                                .read(connectivitySyncProvider.notifier)
-                                .syncPendingChanges(),
-                            child: const Text('Sync Now'),
-                          ),
-                      ],
+                            if (syncState.pendingCount > 0 ||
+                                (syncState.lastError != null &&
+                                    syncState.lastError!.isNotEmpty)) ...[
+                              const SizedBox(height: 10),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  OutlinedButton.icon(
+                                    onPressed: _showSyncQueueSheet,
+                                    icon: const Icon(
+                                      Icons.queue_rounded,
+                                      size: 16,
+                                    ),
+                                    label: Text(
+                                      'View Queue (${syncState.pendingCount})',
+                                    ),
+                                  ),
+                                  if (syncState.pendingCount > 0)
+                                    FilledButton.tonalIcon(
+                                      onPressed: (!syncState.isOnline ||
+                                              syncState.isSyncing)
+                                          ? null
+                                          : _triggerSync,
+                                      icon: syncState.isSyncing
+                                          ? const SizedBox(
+                                              width: 14,
+                                              height: 14,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                              ),
+                                            )
+                                          : const Icon(
+                                              Icons.sync_rounded,
+                                              size: 16,
+                                            ),
+                                      label: Text(
+                                        syncState.isSyncing
+                                            ? 'Syncing...'
+                                            : 'Sync Now',
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ],
+                        );
+                      },
                     ),
                     if (!firebase.isConfigured) ...[
                       const SizedBox(height: 10),
