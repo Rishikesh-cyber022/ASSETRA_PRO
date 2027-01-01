@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/status_badge.dart';
+import '../../../activities/domain/entities/community_activity.dart';
 import '../../../activities/presentation/providers/activity_provider.dart';
 import '../../../assets/domain/entities/community_asset.dart';
 import '../../../assets/presentation/providers/asset_provider.dart';
@@ -23,6 +25,38 @@ class AdminDashboardScreen extends ConsumerStatefulWidget {
 
 class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
   int _tab = 0;
+
+  Future<void> _confirmDelete({
+    required String title,
+    required String message,
+    required Future<void> Function() onConfirmed,
+  }) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.xlBorder),
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: AssetraPalette.dangerCrimson,
+              foregroundColor: AssetraPalette.surfaceWhite,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await onConfirmed();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -88,7 +122,10 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             ),
             const SizedBox(height: 16),
             switch (_tab) {
-              0 => _buildUsersModeration(authState.usersDirectory),
+              0 => _buildUsersModeration(
+                  authState.usersDirectory,
+                  currentUserId: currentUser.id,
+                ),
               1 => _buildAssetsModeration(assets),
               2 => _buildNeedsModeration(needs),
               _ => _buildActivitiesModeration(activities),
@@ -99,7 +136,10 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     );
   }
 
-  Widget _buildUsersModeration(List<AppUser> users) {
+  Widget _buildUsersModeration(
+    List<AppUser> users, {
+    required String currentUserId,
+  }) {
     if (users.isEmpty) {
       return const EmptyStateCard(
         icon: Icons.people_outline_rounded,
@@ -107,6 +147,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
         message: 'Registered users appear here once accounts are created.',
       );
     }
+    final adminCount = users.where((u) => u.isAdmin).length;
     return Column(
       children: users.map((u) {
         return Padding(
@@ -122,9 +163,23 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                     .map((r) => DropdownMenuItem(value: r, child: Text(r.label)))
                     .toList(),
                 onChanged: (role) {
-                  if (role != null) {
-                    ref.read(authControllerProvider.notifier).updateUserRole(u.id, role);
+                  if (role == null) return;
+                  if (u.isAdmin &&
+                      role != UserRole.admin &&
+                      adminCount <= 1 &&
+                      u.id == currentUserId) {
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Cannot demote the last active Administrator.',
+                          ),
+                        ),
+                      );
+                    return;
                   }
+                  ref.read(authControllerProvider.notifier).updateUserRole(u.id, role);
                 },
               ),
             ),
@@ -156,13 +211,23 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   IconButton(
+                    tooltip: 'Edit asset',
                     icon: const Icon(Icons.edit_outlined),
                     onPressed: () => context.push('/assets/${a.id}/edit'),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.delete_outline_rounded),
-                    onPressed: () =>
-                        ref.read(assetControllerProvider.notifier).deleteAsset(a.id),
+                    tooltip: 'Delete asset',
+                    icon: const Icon(
+                      Icons.delete_outline_rounded,
+                      color: AssetraPalette.dangerCrimson,
+                    ),
+                    onPressed: () => _confirmDelete(
+                      title: 'Delete Asset?',
+                      message: 'Remove "${a.name}" permanently from the register?',
+                      onConfirmed: () => ref
+                          .read(assetControllerProvider.notifier)
+                          .deleteAsset(a.id),
+                    ),
                   ),
                 ],
               ),
@@ -208,7 +273,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     );
   }
 
-  Widget _buildActivitiesModeration(List<dynamic> activities) {
+  Widget _buildActivitiesModeration(List<CommunityActivity> activities) {
     if (activities.isEmpty) {
       return const EmptyStateCard(
         icon: Icons.event_outlined,
@@ -225,9 +290,18 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               title: Text(act.title, style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text('${act.locationName} · ${act.participantIds.length} joined'),
               trailing: IconButton(
-                icon: const Icon(Icons.delete_outline_rounded),
-                onPressed: () =>
-                    ref.read(activityControllerProvider.notifier).deleteActivity(act.id),
+                tooltip: 'Delete activity',
+                icon: const Icon(
+                  Icons.delete_outline_rounded,
+                  color: AssetraPalette.dangerCrimson,
+                ),
+                onPressed: () => _confirmDelete(
+                  title: 'Delete Activity?',
+                  message: 'Remove "${act.title}" from scheduled community drives?',
+                  onConfirmed: () => ref
+                      .read(activityControllerProvider.notifier)
+                      .deleteActivity(act.id),
+                ),
               ),
             ),
           ),
@@ -245,12 +319,13 @@ class _AdminStatPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final brand = context.assetraColors;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: Theme.of(context).cardTheme.color,
+        color: brand.cardSurface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+        border: Border.all(color: brand.cardBorder),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -258,7 +333,7 @@ class _AdminStatPill extends StatelessWidget {
           Text(
             value,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: AssetraPalette.forestPrimary,
+                  color: brand.accentGreen,
                   fontWeight: FontWeight.w800,
                 ),
           ),
