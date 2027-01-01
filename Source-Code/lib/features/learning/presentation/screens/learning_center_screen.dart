@@ -567,7 +567,29 @@ class _LearningCenterScreenState extends ConsumerState<LearningCenterScreen> {
     );
   }
 
+  void _loadCalculationIntoEstimator(CalculationEntry entry) {
+    final matchingSurface = HarvestCalculator.surfacePresets.firstWhere(
+      (s) => s.label == entry.surfaceLabel,
+      orElse: () => HarvestCalculator.surfacePresets[1],
+    );
+    setState(() {
+      _siteCtrl.text = entry.siteName;
+      _locCtrl.text = entry.locationName;
+      _areaCtrl.text = entry.roofAreaSqM.toStringAsFixed(0);
+      _rainCtrl.text = entry.annualRainfallMm.toStringAsFixed(0);
+      _surface = matchingSurface;
+      _efficiency = entry.efficiencyPercent.clamp(50, 98).toDouble();
+      _segment = 1;
+    });
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text('Loaded "${entry.siteName}" into Estimator')),
+      );
+  }
+
   Widget _buildHistoryTab(List<CalculationEntry> history) {
+    final brand = context.assetraColors;
     if (history.isEmpty) {
       return EmptyStateCard(
         key: const ValueKey('history-empty'),
@@ -592,7 +614,39 @@ class _LearningCenterScreenState extends ConsumerState<LearningCenterScreen> {
             ),
             const Spacer(),
             TextButton(
-              onPressed: () => ref.read(calculatorHistoryProvider.notifier).clearAll(),
+              onPressed: () async {
+                final confirmed = await showDialog<bool>(
+                  context: context,
+                  builder: (dialogContext) => AlertDialog(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: AppRadius.xlBorder,
+                    ),
+                    title: const Text('Clear Saved Calculations?'),
+                    content: const Text(
+                      'Remove all saved rainwater estimates from local history?',
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.of(dialogContext).pop(false),
+                        child: const Text('Cancel'),
+                      ),
+                      FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AssetraPalette.dangerCrimson,
+                          foregroundColor: AssetraPalette.surfaceWhite,
+                        ),
+                        onPressed: () => Navigator.of(dialogContext).pop(true),
+                        child: const Text('Clear All'),
+                      ),
+                    ],
+                  ),
+                );
+                if (confirmed == true) {
+                  await ref
+                      .read(calculatorHistoryProvider.notifier)
+                      .clearAll();
+                }
+              },
               child: const Text('Clear All'),
             ),
           ],
@@ -601,22 +655,44 @@ class _LearningCenterScreenState extends ConsumerState<LearningCenterScreen> {
         for (final entry in history) ...[
           Card(
             child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              leading: const CircleAvatar(
-                backgroundColor: AssetraPalette.mint,
-                child: Icon(Icons.water_drop_rounded, color: AssetraPalette.forestPrimary),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 8,
+              ),
+              leading: CircleAvatar(
+                backgroundColor: brand.mintContainer,
+                child: Icon(
+                  Icons.water_drop_rounded,
+                  color: brand.accentGreen,
+                ),
               ),
               title: Text(
                 entry.siteName,
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
               subtitle: Text(
-                '${entry.locationName} · ${HarvestCalculator.formatLiters(entry.annualYieldLiters)}/yr · Tank ${HarvestCalculator.formatLiters(entry.recommendedTankLiters.toDouble())}',
+                '${entry.locationName} · ${entry.surfaceLabel} · ${HarvestCalculator.formatLiters(entry.annualYieldLiters)}/yr · Tank ${HarvestCalculator.formatLiters(entry.recommendedTankLiters.toDouble())}',
               ),
-              trailing: IconButton(
-                icon: const Icon(Icons.delete_outline_rounded),
-                onPressed: () =>
-                    ref.read(calculatorHistoryProvider.notifier).removeEntry(entry.id),
+              onTap: () => _loadCalculationIntoEstimator(entry),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: 'Load into Estimator',
+                    icon: Icon(
+                      Icons.play_arrow_rounded,
+                      color: brand.accentGreen,
+                    ),
+                    onPressed: () => _loadCalculationIntoEstimator(entry),
+                  ),
+                  IconButton(
+                    tooltip: 'Remove saved entry',
+                    icon: const Icon(Icons.delete_outline_rounded),
+                    onPressed: () => ref
+                        .read(calculatorHistoryProvider.notifier)
+                        .removeEntry(entry.id),
+                  ),
+                ],
               ),
             ),
           ),
