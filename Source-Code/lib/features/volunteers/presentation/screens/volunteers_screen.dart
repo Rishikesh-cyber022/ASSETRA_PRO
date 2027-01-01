@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/section_header.dart';
@@ -43,7 +44,7 @@ class _VolunteersScreenState extends ConsumerState<VolunteersScreen> {
     final contactCtrl = TextEditingController(
       text: user?.phone.isNotEmpty == true ? user!.phone : (user?.email ?? ''),
     );
-    String availability = user?.availability ?? 'Weekends';
+    String availability = AppConstants.normalizeSchedule(user?.availability);
     bool availableNow = true;
 
     showModalBottomSheet<void>(
@@ -121,21 +122,21 @@ class _VolunteersScreenState extends ConsumerState<VolunteersScreen> {
                         ),
                         const SizedBox(height: 12),
                         DropdownButtonFormField<String>(
-                          initialValue: ['Weekdays', 'Weekends', 'Evenings', 'Flexible']
-                                  .contains(availability)
-                              ? availability
-                              : 'Weekends',
+                          initialValue:
+                              AppConstants.normalizeSchedule(availability),
                           isExpanded: true,
                           decoration: const InputDecoration(
                             labelText: 'Preferred Schedule',
                             prefixIcon: Icon(Icons.schedule_rounded),
                           ),
-                          items: const [
-                            DropdownMenuItem(value: 'Weekdays', child: Text('Weekdays')),
-                            DropdownMenuItem(value: 'Weekends', child: Text('Weekends')),
-                            DropdownMenuItem(value: 'Evenings', child: Text('Evenings')),
-                            DropdownMenuItem(value: 'Flexible', child: Text('Flexible')),
-                          ],
+                          items: AppConstants.volunteerScheduleOptions
+                              .map(
+                                (opt) => DropdownMenuItem(
+                                  value: opt,
+                                  child: Text(opt),
+                                ),
+                              )
+                              .toList(),
                           onChanged: (v) {
                             if (v != null) setModalState(() => availability = v);
                           },

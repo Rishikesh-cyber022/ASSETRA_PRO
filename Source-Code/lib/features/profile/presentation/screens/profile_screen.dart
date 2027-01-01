@@ -37,13 +37,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   String? _avatarPath;
   bool _seeded = false;
 
-  static const _availabilityOptions = [
-    'Weekdays',
-    'Weekends',
-    'Evenings',
-    'On Call / Flexible',
-  ];
-
   @override
   void dispose() {
     _nameController.dispose();
@@ -295,13 +288,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
-                      initialValue: _availability,
+                      initialValue:
+                          AppConstants.normalizeSchedule(_availability),
                       isExpanded: true,
                       decoration: const InputDecoration(
                         labelText: 'Volunteer Availability',
                         prefixIcon: Icon(Icons.schedule_rounded),
                       ),
-                      items: _availabilityOptions
+                      items: AppConstants.volunteerScheduleOptions
                           .map((opt) => DropdownMenuItem(value: opt, child: Text(opt)))
                           .toList(),
                       onChanged: (val) {

@@ -10,6 +10,19 @@ abstract final class AppConstants {
   static const double defaultLatitude = 11.0168;
   static const double defaultLongitude = 76.9558;
 
+  static const List<String> volunteerScheduleOptions = [
+    'Weekdays',
+    'Weekends',
+    'Evenings',
+    'On Call / Flexible',
+  ];
+
+  static String normalizeSchedule(String? value) {
+    if (value == null || value.trim().isEmpty) return 'Weekends';
+    if (value == 'Flexible') return 'On Call / Flexible';
+    return volunteerScheduleOptions.contains(value) ? value : 'Weekends';
+  }
+
   static const String firebaseSetupInstructions = '''
 Firebase is currently running in offline-first local mode because platform Firebase credentials are not configured yet.
 
