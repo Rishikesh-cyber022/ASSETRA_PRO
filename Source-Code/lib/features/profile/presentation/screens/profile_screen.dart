@@ -38,7 +38,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   AutovalidateMode _autoValidate = AutovalidateMode.disabled;
   String _availability = 'Weekends';
   String? _avatarPath;
-  bool _seeded = false;
+  String? _seededUserId;
 
   @override
   void dispose() {
@@ -51,8 +51,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   void _syncControllers(AppUser user) {
-    if (_seeded) return;
-    _seeded = true;
+    if (_seededUserId == user.id) return;
+    _seededUserId = user.id;
+    _autoValidate = AutovalidateMode.disabled;
     _nameController.text = user.name;
     _phoneController.text = user.phone;
     _neighborhoodController.text = user.neighborhood;
@@ -635,6 +636,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
+                      key: ValueKey('profile-schedule-${user.id}'),
                       initialValue:
                           AppConstants.normalizeSchedule(_availability),
                       isExpanded: true,
