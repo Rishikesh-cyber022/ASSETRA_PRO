@@ -427,13 +427,16 @@ class _LearningCenterScreenState extends ConsumerState<LearningCenterScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.xs,
                     children: [
                       Text(
                         'Site Parameters',
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
-                      const Spacer(),
                       TextButton.icon(
                         onPressed: _resetEstimatorInputs,
                         icon: const Icon(Icons.refresh_rounded, size: 17),
@@ -606,13 +609,16 @@ class _LearningCenterScreenState extends ConsumerState<LearningCenterScreen> {
       key: const ValueKey('history-list'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.xs,
           children: [
             Text(
               '${history.length} saved assessments',
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            const Spacer(),
             TextButton(
               onPressed: () async {
                 final confirmed = await showDialog<bool>(
