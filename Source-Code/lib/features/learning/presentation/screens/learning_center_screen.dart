@@ -328,6 +328,17 @@ class _LearningCenterScreenState extends ConsumerState<LearningCenterScreen> {
     );
   }
 
+  void _resetEstimatorInputs() {
+    setState(() {
+      _siteCtrl.text = 'Community Hall Roof';
+      _locCtrl.text = 'Ward 1';
+      _areaCtrl.text = '140';
+      _rainCtrl.text = '920';
+      _surface = HarvestCalculator.surfacePresets[1];
+      _efficiency = 85;
+    });
+  }
+
   Widget _buildCalculatorTab() {
     final area = double.tryParse(_areaCtrl.text.trim()) ?? 0;
     final rain = double.tryParse(_rainCtrl.text.trim()) ?? 0;
@@ -358,14 +369,27 @@ class _LearningCenterScreenState extends ConsumerState<LearningCenterScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'ESTIMATED ANNUAL RAINWATER POTENTIAL',
-                  style: TextStyle(
-                    color: AssetraPalette.goldBright,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.8,
-                  ),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.xs,
+                  children: [
+                    const Text(
+                      'ESTIMATED ANNUAL RAINWATER POTENTIAL',
+                      style: TextStyle(
+                        color: AssetraPalette.goldBright,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                    StatusBadge(
+                      label: 'Eco Score: ${estimate.ecoScorePercent}%',
+                      color: AssetraPalette.goldBright,
+                      icon: Icons.eco_rounded,
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -376,13 +400,21 @@ class _LearningCenterScreenState extends ConsumerState<LearningCenterScreen> {
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 Text(
-                  'Recommended Tank: ${HarvestCalculator.formatLiters(estimate.recommendedTankLiters.toDouble())} · ${estimate.householdDaysSupply} days supply',
+                  'Monthly avg: ${HarvestCalculator.formatLiters(estimate.monthlyYieldLiters)}/mo · Tank: ${HarvestCalculator.formatLiters(estimate.recommendedTankLiters.toDouble())}',
                   style: const TextStyle(
                     color: AssetraPalette.mint,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${estimate.householdDaysSupply} days supply · ${_surface.subtitle}',
+                  style: TextStyle(
+                    color: AssetraPalette.ivory.withValues(alpha: 0.85),
+                    fontSize: 12,
                   ),
                 ),
               ],
@@ -395,6 +427,21 @@ class _LearningCenterScreenState extends ConsumerState<LearningCenterScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Row(
+                    children: [
+                      Text(
+                        'Site Parameters',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const Spacer(),
+                      TextButton.icon(
+                        onPressed: _resetEstimatorInputs,
+                        icon: const Icon(Icons.refresh_rounded, size: 17),
+                        label: const Text('Reset'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
                   TextFormField(
                     controller: _siteCtrl,
                     decoration: const InputDecoration(
