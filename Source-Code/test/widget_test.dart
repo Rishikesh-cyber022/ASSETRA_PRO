@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -17,17 +18,21 @@ import 'package:rainwater_calculator/features/assets/presentation/providers/asse
 import 'package:rainwater_calculator/features/assets/presentation/screens/asset_form_screen.dart';
 import 'package:rainwater_calculator/features/assets/presentation/widgets/asset_card.dart';
 import 'package:rainwater_calculator/features/auth/domain/entities/app_user.dart';
+import 'package:rainwater_calculator/features/auth/presentation/providers/auth_provider.dart';
 import 'package:rainwater_calculator/features/dashboard/presentation/screens/community_hub_screen.dart';
 import 'package:rainwater_calculator/features/dashboard/presentation/screens/main_dashboard_screen.dart';
 import 'package:rainwater_calculator/features/dashboard/presentation/widgets/dashboard_widgets.dart';
 import 'package:rainwater_calculator/features/needs/domain/entities/community_need.dart';
 import 'package:rainwater_calculator/features/needs/presentation/widgets/need_request_card.dart';
 import 'package:rainwater_calculator/features/notifications/domain/entities/app_notification.dart';
+import 'package:rainwater_calculator/features/profile/presentation/screens/profile_screen.dart';
 import 'package:rainwater_calculator/features/volunteers/domain/entities/volunteer_profile.dart';
 import 'package:rainwater_calculator/features/volunteers/presentation/widgets/volunteer_card.dart';
 import 'package:rainwater_calculator/services/connectivity_sync_service.dart';
 import 'package:rainwater_calculator/services/core_providers.dart';
+import 'package:rainwater_calculator/services/firebase_service.dart';
 import 'package:rainwater_calculator/services/image_picker_service.dart';
+import 'package:rainwater_calculator/services/local_storage_service.dart';
 import 'package:rainwater_calculator/utils/harvest_calculator.dart';
 import 'package:rainwater_calculator/widgets/assetra_app_header.dart';
 import 'package:rainwater_calculator/widgets/assetra_logo.dart';
@@ -2553,6 +2558,98 @@ void main() {
 
     expect(find.text('Enter a valid email address'), findsOneWidget);
     expect(find.text('Password must be at least 6 characters'), findsOneWidget);
+  });
+
+  test('ConnectivitySyncController persists lastSyncedAt across restarts',
+      () async {
+    final controller1 = ConnectivitySyncController(
+      storage: LocalStorageService(),
+      firebase: FirebaseService(),
+    );
+    await controller1.initialize(listenToPlatform: false);
+    await controller1.enqueue(
+      collection: 'assets',
+      documentId: 'sync_persist_1',
+      action: 'upsert',
+      payload: const {'name': 'Solar Lamp'},
+    );
+
+    final synced = await controller1.syncPendingChanges();
+    expect(synced, 1);
+    final recorded = controller1.state.lastSyncedAt;
+    expect(recorded, isNotNull);
+
+    final controller2 = ConnectivitySyncController(
+      storage: LocalStorageService(),
+      firebase: FirebaseService(),
+    );
+    await controller2.initialize(listenToPlatform: false);
+    expect(
+      controller2.state.lastSyncedAt?.toIso8601String(),
+      recorded!.toIso8601String(),
+    );
+    expect(controller2.state.pendingCount, 0);
+  });
+
+  testWidgets(
+      'ProfileScreen re-seeds controllers and availability when signed-in user changes',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final now = DateTime(2026, 12, 31, 11, 0);
+    final userAlpha = AppUser(
+      id: 'u_alpha',
+      name: 'Alpha Member',
+      email: 'alpha@assetra.org',
+      role: UserRole.resident,
+      phone: '+91 11111 22222',
+      neighborhood: 'North Park',
+      availability: 'Weekdays',
+      createdAt: now,
+    );
+
+    SharedPreferences.setMockInitialValues({
+      'assetra_current_user_v2': jsonEncode(userAlpha.toMap()),
+      'assetra_registered_users_v2': jsonEncode([userAlpha.toMap()]),
+    });
+
+    await tester.pumpWidget(
+      const AssetraApp(
+        key: ValueKey('profile-user-switch-test'),
+        initialLocation: '/profile',
+        listenConnectivity: false,
+      ),
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Alpha Member'), findsWidgets);
+    expect(find.text('+91 11111 22222'), findsOneWidget);
+    expect(find.text('Weekdays'), findsOneWidget);
+
+    final container =
+        ProviderScope.containerOf(tester.element(find.byType(ProfileScreen)));
+    final registered = await container
+        .read(authControllerProvider.notifier)
+        .register(
+          name: 'Beta Volunteer',
+          email: 'beta@assetra.org',
+          password: 'Password1',
+          role: UserRole.volunteer,
+          neighborhood: 'South Ward',
+        );
+    expect(registered, isTrue);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Beta Volunteer'), findsWidgets);
+    expect(find.text('+91 11111 22222'), findsNothing);
+    expect(find.text('South Ward'), findsOneWidget);
+    expect(find.text('Weekends'), findsOneWidget);
   });
 }
 
