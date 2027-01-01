@@ -91,6 +91,84 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen> {
     }
   }
 
+  void _openParticipantsSheet(CommunityActivity activity) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.sheet)),
+      ),
+      builder: (sheetContext) {
+        final names = activity.participantNames;
+        return SafeArea(
+          child: Padding(
+            padding: AppSpacing.modalPadding,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Participants (${activity.participantIds.length})',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${activity.title} · ${activity.locationName}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                AppSpacing.vMd,
+                if (names.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
+                    child: Text(
+                      'No residents have enrolled yet. Tap Participate to join first.',
+                    ),
+                  )
+                else
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 280),
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: names.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 6),
+                      itemBuilder: (context, index) {
+                        final name = names[index];
+                        return ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: CircleAvatar(
+                            radius: 18,
+                            backgroundColor: AssetraPalette.forestPrimary,
+                            child: Text(
+                              name.isEmpty ? 'A' : name[0].toUpperCase(),
+                              style: const TextStyle(
+                                color: AssetraPalette.goldBright,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          title: Text(
+                            name,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          trailing: name == activity.organizerName
+                              ? const StatusBadge(
+                                  label: 'Organizer',
+                                  color: AssetraPalette.gold,
+                                )
+                              : null,
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   void _openCreateActivitySheet() {
     final formKey = GlobalKey<FormState>();
     final titleCtrl = TextEditingController();
@@ -509,6 +587,8 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen> {
                         .read(activityControllerProvider.notifier)
                         .toggleCompleted(filtered[i].id),
                     onDelete: () => _confirmDeleteActivity(filtered[i]),
+                    onViewParticipants: () =>
+                        _openParticipantsSheet(filtered[i]),
                   ),
                 ),
                 AppSpacing.vMd,
