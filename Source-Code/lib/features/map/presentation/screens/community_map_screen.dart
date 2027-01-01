@@ -11,6 +11,7 @@ import '../../../../core/widgets/status_badge.dart';
 import '../../../../services/core_providers.dart';
 import '../../../assets/domain/entities/community_asset.dart';
 import '../../../assets/presentation/providers/asset_provider.dart';
+import '../../../assets/presentation/widgets/asset_card.dart';
 
 /// Interactive Community Asset Map using FlutterMap with offline-resilient fallback.
 class CommunityMapScreen extends ConsumerStatefulWidget {
@@ -118,36 +119,44 @@ class _CommunityMapScreenState extends ConsumerState<CommunityMapScreen> {
                           MarkerLayer(
                             markers: filtered.map((asset) {
                               final selected = _selectedAsset?.id == asset.id;
+                              final catColor = assetCategoryColor(asset.category);
                               return Marker(
                                 point: LatLng(asset.latitude, asset.longitude),
-                                width: selected ? 52 : 42,
-                                height: selected ? 52 : 42,
-                                child: GestureDetector(
-                                  onTap: () => setState(() => _selectedAsset = asset),
-                                  child: AnimatedContainer(
-                                    duration: const Duration(milliseconds: 200),
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: selected
-                                          ? AssetraPalette.gold
-                                          : AssetraPalette.forestPrimary,
-                                      border: Border.all(
-                                        color: AssetraPalette.surfaceWhite,
-                                        width: 2.5,
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.black.withValues(alpha: 0.25),
-                                          blurRadius: 8,
+                                width: selected ? 52 : 44,
+                                height: selected ? 52 : 44,
+                                child: Semantics(
+                                  button: true,
+                                  label: '${asset.name} marker',
+                                  child: GestureDetector(
+                                    onTap: () =>
+                                        setState(() => _selectedAsset = asset),
+                                    child: AnimatedContainer(
+                                      duration:
+                                          const Duration(milliseconds: 200),
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: selected
+                                            ? AssetraPalette.gold
+                                            : catColor,
+                                        border: Border.all(
+                                          color: AssetraPalette.surfaceWhite,
+                                          width: 2.5,
                                         ),
-                                      ],
-                                    ),
-                                    child: Icon(
-                                      Icons.location_on_rounded,
-                                      size: selected ? 26 : 20,
-                                      color: selected
-                                          ? AssetraPalette.forestDeep
-                                          : AssetraPalette.goldBright,
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.black
+                                                .withValues(alpha: 0.28),
+                                            blurRadius: 8,
+                                          ),
+                                        ],
+                                      ),
+                                      child: Icon(
+                                        assetCategoryIcon(asset.category),
+                                        size: selected ? 25 : 20,
+                                        color: selected
+                                            ? AssetraPalette.forestDeep
+                                            : AssetraPalette.surfaceWhite,
+                                      ),
                                     ),
                                   ),
                                 ),
